@@ -2,7 +2,7 @@
 module.exports = {
   /* hover: só vale em aparelho com mouse (no celular o hover fica preso depois do toque) */
   future: { hoverOnlyWhenSupported: true },
-  content: ['./*.html', './{config,nichos,comum,vendas,agendar,painel,tema-escuro,privacidade}.js'],
+  content: ['./*.html', './{config,nichos,comum,vendas,agendar,painel,tema-escuro,privacidade,admin,contratar}.js'],
   darkMode: ['class', '[data-tema="escuro"]'],
   theme: {
     extend: {

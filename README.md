@@ -11,8 +11,33 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
 | Página do negócio | `/agendar.html?n=nome-do-negocio` | O cliente final agendar |
 | Cardápio / pacotes | `/loja.html?n=nome-do-negocio` | Cliente de marmitaria ou passeio fazer o pedido (o link de agendar também redireciona) |
 | Demonstrações de pedido | `/loja.html?demo=marmitaria` · `/loja.html?demo=passeios` | Mostrar sem banco de dados |
+| Quero contratar | `/contratar.html` | Interessado deixa os dados (cai no seu admin) |
 | Painel | `/painel.html` | Dono e profissionais |
+| **Administração** | `/admin.html` | Só você: interessados, clientes, vencimentos, liberações |
 | Privacidade | `/privacidade.html` | Exigida por lei e pelos anúncios do Instagram/Facebook |
+
+---
+
+## Novidades da versão 6: você controla quem entra
+
+- **Ninguém cria página sem você liberar.** Criar conta continua possível (os profissionais da equipe precisam), mas montar um negócio exige um **código de liberação** que só você gera.
+- **`/contratar.html`**: formulário "Quero contratar" (nome, WhatsApp, e-mail, negócio, tipo, plano). Os botões do site levam para ele. Aceita `?nicho=marmitaria&plano=Completo` no link.
+- **`/admin.html`** (só para você):
+  - **Interessados:** quem preencheu o formulário, com botão de WhatsApp, situação (novo, contatado, liberado, virou cliente, descartado) e anotação.
+  - **Liberar acesso:** gera um código de 8 letras e o link `painel.html?liberacao=CÓDIGO` com a mensagem pronta para mandar no WhatsApp. Você escolhe e-mail do cliente (recomendado), tipo de negócio, plano e o primeiro vencimento.
+  - **Clientes:** todos os negócios com plano, vencimento, último acesso e movimento dos últimos 30 dias. Botões **Pagou (+1 mês)**, **Suspender/Reativar**, **Cobrar** no WhatsApp e editar.
+  - **Liberações:** códigos aguardando uso, usados e vencidos. Dá para cancelar.
+
+### Ativar a versão 6 (uma vez)
+
+1. Supabase → **SQL Editor** → **New query** → cole todo o `atualizacao-v6.sql` → **Run**.
+2. Nova query, troque pelo **seu** e-mail de login e rode:
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'SEU-EMAIL@gmail.com' on conflict do nothing;
+   ```
+3. Abra `/admin.html` e entre com esse e-mail.
+
+> Os negócios que já existem continuam funcionando. Eles aparecem em Clientes sem vencimento: preencha em **Editar**.
 
 ---
 
@@ -251,19 +276,16 @@ npm run build    # gera app.css e icones.js
 
 ### Cadastrar um cliente novo (na visita ou depois)
 
-1. Abra `/painel.html` → **Criar conta** com o **e-mail do dono do negócio** e uma senha provisória.
-2. Crie o negócio, ajuste com ele serviços, preços, equipe e horários.
-3. Na aba **Divulgar**:
-   - copie o texto para a **bio do Instagram**;
-   - cole a **mensagem de saudação** no WhatsApp Business dele (o passo a passo está na própria tela): quem chamar recebe o link na hora;
-   - baixe o **QR Code** para imprimir no balcão.
-4. Entregue e-mail e senha ao dono e peça para trocar a senha depois ("Esqueci a senha" na tela de login).
+1. Abra `/admin.html` → **Clientes** → **Nova liberação** (ou, se ele veio pelo formulário, **Interessados** → **Liberar acesso**).
+2. Informe o e-mail do dono, o tipo de negócio, o plano e o primeiro vencimento → **Gerar liberação**.
+3. Mande o link pelo WhatsApp (botão pronto). Na visita, abra o link no celular dele: **Criar conta** → confirmar o e-mail → criar o negócio. O código já vem preenchido.
+4. Ajuste com ele serviços, preços, equipe e horários. Na aba **Divulgar**: texto da bio, saudação do WhatsApp Business e QR Code.
 
-> Cada e-mail tem **um** negócio. Para criar um segundo negócio, use outro e-mail.
+> Cada e-mail tem **um** negócio. Cada código vale **uma vez**.
 
 ### Ver e administrar tudo
 
-No Supabase, **Table Editor** mostra todas as tabelas de todos os clientes:
+O jeito fácil é o **`/admin.html`**. Pelo Supabase, **Table Editor** também mostra todas as tabelas de todos os clientes:
 
 | Quero… | Onde |
 |---|---|
@@ -275,7 +297,7 @@ No Supabase, **Table Editor** mostra todas as tabelas de todos os clientes:
 | Trocar a senha de um dono | **Authentication → Users** → ⋯ → *Send password recovery* (ou apague o usuário e crie de novo) |
 | Fazer backup | Table Editor → cada tabela → *Export → CSV* (faça uma vez por mês) |
 
-> O dono **não consegue** mudar o próprio plano nem tirar a suspensão: o banco bloqueia. Só você, pelo Table Editor.
+> O dono **não consegue** mudar o próprio plano, vencimento nem tirar a suspensão: o banco bloqueia. Só você, pelo admin ou pelo Table Editor.
 > (A coluna `ativo` é outra coisa: é o botão "Página no ar" que o próprio dono usa para pausar a agenda, por exemplo nas férias.)
 
 
@@ -392,7 +414,10 @@ A aba **Clientes** é montada sozinha a partir dos agendamentos:
 | `catalogo.html` · `cardapio.html` · `cardapio-dados.js` | Exemplos fixos de vitrine de salão e cardápio |
 | `atualizacao-v4.sql` | Atualização do banco para os nichos de pedido (rodar uma vez) |
 | `atualizacao-v5.sql` | Atualização do banco para a gestão de pedidos (rodar uma vez, depois da v4) |
+| `atualizacao-v6.sql` | Atualização do banco para administração e liberações (rodar uma vez, depois da v5) |
 | `painel.html` | Painel do dono e da equipe |
+| `admin.html` · `admin.js` | Seu painel de administração |
+| `contratar.html` · `contratar.js` | Formulário "Quero contratar" |
 | `privacidade.html` | Política de privacidade |
 | `verificar.html` | Confere se todos os arquivos subiram |
 | `config.js` | **Suas configurações** (Supabase, WhatsApp, planos) |

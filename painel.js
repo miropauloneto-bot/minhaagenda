@@ -8,6 +8,9 @@
   const sb = U.sb();
   const S = { user: null, neg: null, papel: 'dono', meuProf: null, profs: [], servicos: [], aba: U.lsGet('aba', 'inicio'), dia: isoDate(new Date()), filtroProf: '' };
   let conviteURL = new URLSearchParams(location.search).get('convite');   // link de convite de profissional
+  /* liberação: código que o administrador gera para o cliente criar a página (vale após confirmar o e-mail) */
+  let liberacaoURL = (new URLSearchParams(location.search).get('liberacao') || U.lsGet('liberacao') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+  if (liberacaoURL) U.lsSet('liberacao', liberacaoURL);
   const fuso = () => S.neg?.fuso || 'America/Sao_Paulo';
   /* Nichos de pedido (marmitaria, passeios...) têm cardápio/pacotes em vez de agenda */
   const pedido = () => !!S.neg && ehPedido(S.neg.nicho);
@@ -151,13 +154,15 @@
           <h1 class="font-display text-3xl font-bold">${titulos[modo]}</h1>
           ${aviso ? `<p class="text-sm rounded-xl bg-brand/10 text-brand p-3">${esc(aviso)}</p>` : ''}
           ${conviteURL && (modo === 'entrar' || modo === 'criar') ? `<p class="text-sm rounded-xl bg-ok/10 text-ok p-3">Você recebeu um convite para a equipe (código <b>${esc(conviteURL)}</b>). ${modo === 'criar' ? 'Crie sua conta com seu e-mail' : 'Entre ou crie sua conta'} e o acesso é liberado na hora.</p>` : ''}
+          ${liberacaoURL && (modo === 'entrar' || modo === 'criar') ? `<p class="text-sm rounded-xl bg-ok/10 text-ok p-3">Seu acesso foi liberado (código <b>${esc(liberacaoURL)}</b>). ${modo === 'criar' ? 'Crie sua conta com o e-mail que você informou' : 'Crie sua conta (ou entre, se já tiver)'} e depois monte sua página.</p>` : ''}
           ${modo !== 'nova' ? '<label class="label">E-mail<input name="email" type="email" class="input" autocomplete="email" required></label>' : ''}
           ${modo !== 'recuperar' ? `<label class="label">${modo === 'nova' ? 'Nova senha' : 'Senha'}<input name="senha" type="password" class="input" minlength="${modo === 'entrar' ? 6 : 8}" autocomplete="${modo === 'entrar' ? 'current-password' : 'new-password'}" required>${modo !== 'entrar' ? '<small>Pelo menos 8 caracteres, com letras e números.</small>' : ''}</label>` : ''}
           <p class="text-sm text-bad hidden" data-slot="auth-erro"></p>
           <button class="btn btn-primary !min-h-[3.25rem]">${{ entrar: 'Entrar', criar: 'Criar conta', recuperar: 'Enviar link', nova: 'Salvar senha' }[modo]}</button>
           <div class="flex justify-between text-sm text-muted">
-            ${modo === 'entrar' ? '<button type="button" data-auth="criar" class="hover:text-brand">Criar conta</button><button type="button" data-auth="recuperar" class="hover:text-brand">Esqueci a senha</button>' : '<button type="button" data-auth="entrar" class="hover:text-brand">← Voltar para entrar</button>'}
+            ${modo === 'entrar' ? `${conviteURL || liberacaoURL ? '<button type="button" data-auth="criar" class="font-semibold text-brand">Criar conta</button>' : '<a href="contratar.html" class="hover:text-brand">Ainda não é cliente? Contratar</a>'}<button type="button" data-auth="recuperar" class="hover:text-brand">Esqueci a senha</button>` : '<button type="button" data-auth="entrar" class="hover:text-brand">← Voltar para entrar</button>'}
           </div>
+          ${modo === 'entrar' && !conviteURL && !liberacaoURL ? '<p class="text-center text-xs text-muted">Recebeu um link de acesso ou de convite da equipe? Abra o link que você recebeu para criar sua conta.</p>' : ''}
         </form>`);
     icons();
     $('#f-auth').onsubmit = async (e) => {
@@ -174,7 +179,8 @@
           const { error } = await sb.auth.signInWithPassword({ email, password: senha });
           if (error) throw error;
         } else if (modo === 'criar') {
-          const { data, error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.href.split(/[?#]/)[0] } });
+          const volta = location.href.split('#')[0];   /* mantém ?liberacao= ou ?convite= no link do e-mail de confirmação */
+          const { data, error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: volta } });
           if (error) throw error;
           if (!data.session) return telaAuth('entrar', 'Conta criada! Abra o e-mail que enviamos e clique no link de confirmação. Depois volte aqui e entre.');
         } else if (modo === 'recuperar') {
@@ -204,6 +210,10 @@
           <h1 class="font-display text-3xl font-bold md:text-4xl">Vamos criar a página do seu negócio</h1>
           <p class="text-muted mt-2">Escolha o tipo de negócio: já deixamos serviços, equipe e horários de exemplo para você só ajustar.</p>
         </div>
+        <div class="grid gap-2 rounded-2xl border border-line bg-sunken p-4">
+          <label class="label">Código de liberação<input name="liberacao" class="input font-mono uppercase tracking-[.15em]" maxlength="20" autocomplete="off" value="${esc(liberacaoURL)}" placeholder="Ex.: K7M2Q9RD"></label>
+          <p class="text-xs text-muted" data-slot="lib-info">Você recebe esse código quando contrata. Ainda não tem? <a href="contratar.html" class="font-semibold text-brand">Quero contratar</a></p>
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           ${Object.entries(NICHOS).map(([id, n], i) => `
             <label class="cursor-pointer">
@@ -229,6 +239,22 @@
     icons();
     const f = $('#f-neg');
     let slugMexido = false;
+    /* confere o código e já marca o tipo de negócio combinado */
+    const conferirLib = async () => {
+      const cod = f.liberacao.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      f.liberacao.value = cod;
+      const info = $('[data-slot="lib-info"]');
+      if (cod.length < 6) return;
+      const { data, error } = await sb.rpc('ver_liberacao', { p_codigo: cod });
+      if (error || !data) return;
+      if (data.valida) {
+        info.innerHTML = `<span class="font-semibold text-ok">✓ Código válido.</span>${data.nicho && NICHOS[data.nicho] ? ` Tipo combinado: ${esc(NICHOS[data.nicho].rotulo)}.` : ''}`;
+        const r = data.nicho && f.querySelector(`input[name="nicho"][value="${data.nicho}"]`);
+        if (r) r.checked = true;
+      } else info.innerHTML = `<span class="font-semibold text-bad">${data.usada ? 'Este código já foi usado.' : 'Código inválido ou vencido.'}</span> Peça um novo pelo <a href="contratar.html" class="font-semibold text-brand">contato</a>.`;
+    };
+    f.liberacao.onchange = conferirLib;
+    conferirLib();
     const previa = () => { $('[data-slot="previa-link"]').textContent = new URL(`agendar.html?n=${f.slug.value || 'seu-negocio'}`, location.href).href; };
     f.nome.oninput = () => { if (!slugMexido) f.slug.value = slugify(f.nome.value); previa(); };
     f.slug.oninput = () => { slugMexido = true; f.slug.value = slugify(f.slug.value); previa(); };
@@ -248,9 +274,11 @@
           ? { faz_entrega: p.loja.entrega, taxa_entrega: p.loja.taxa, pedido_minimo: p.loja.minimo, formas_pagamento: p.loja.pagamentos, prazo_entrega: p.loja.prazo }
           : {};
         const { data: neg, error } = await sb.from('negocios').insert({
-          slug: f.slug.value, nome: f.nome.value.trim(), nicho, whatsapp: U.foneWa(f.whatsapp.value), cidade: f.cidade.value.trim(), ...extra
+          slug: f.slug.value, nome: f.nome.value.trim(), nicho, whatsapp: U.foneWa(f.whatsapp.value), cidade: f.cidade.value.trim(),
+          liberacao: f.liberacao.value.trim().toUpperCase() || null, ...extra
         }).select().single();
         if (error) throw error;
+        U.lsSet('liberacao', null); liberacaoURL = '';
         const id = neg.id;
         /* só as colunas do banco (figura e cor são só da demonstração) */
         const servico = (x, i) => {

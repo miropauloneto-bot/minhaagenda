@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Quero contratar · MinhaAgenda</title>
+  <meta name="description" content="Conte sobre o seu negócio e a gente monta sua página de agendamento ou de pedidos.">
+  <meta name="theme-color" content="#1b1a3d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Quero minha página na MinhaAgenda">
+  <meta property="og:description" content="Agenda online, cardápio ou reservas com pedido no WhatsApp. Conte sobre o seu negócio.">
+  <meta property="og:image" content="og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="min-h-screen bg-sunken text-ink">
+  <header class="border-b border-white/10 bg-ink text-page">
+    <div class="wrap flex h-16 items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 font-display text-xl font-extrabold tracking-tight">
+        <span class="grid h-9 w-9 place-items-center rounded-[.7rem] bg-brand text-brand-contrast"><i data-lucide="calendar-check-2" class="h-5 w-5"></i></span>
+        <span data-slot="produto">MinhaAgenda</span>
+      </a>
+      <a href="painel.html" class="btn btn-sm border border-white/25 text-page">Já sou cliente · Entrar</a>
+    </div>
+  </header>
+
+  <main class="wrap grid gap-8 py-10 lg:grid-cols-[1fr_1.2fr] lg:py-16">
+    <div>
+      <p class="badge bg-brand/10 text-brand">Sem fidelidade · No ar no mesmo dia</p>
+      <h1 class="mt-4 font-display text-4xl font-extrabold leading-[1.05] md:text-5xl">Vamos montar a página do seu negócio</h1>
+      <p class="mt-4 text-lg text-muted">Conte um pouco sobre você. A gente chama no WhatsApp, tira suas dúvidas e cadastra seus serviços, cardápio ou passeios.</p>
+      <ol class="mt-8 grid gap-4">
+        <li class="flex gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand font-bold text-brand-contrast">1</span><span><b>Você preenche</b> este formulário (1 minuto).</span></li>
+        <li class="flex gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand font-bold text-brand-contrast">2</span><span><b>A gente fala com você</b> no WhatsApp e combina o plano.</span></li>
+        <li class="flex gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand font-bold text-brand-contrast">3</span><span><b>Você recebe o link de acesso</b>, cria sua conta e a página fica no ar.</span></li>
+      </ol>
+    </div>
+
+    <div class="card elevado p-5 sm:p-7">
+      <form id="f-contratar" class="grid gap-4" novalidate>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="label">Seu nome<input name="nome" class="input" maxlength="80" autocomplete="name" required></label>
+          <label class="label">Seu WhatsApp<input name="whatsapp" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(85) 99999-9999" required></label>
+          <label class="label">Nome do negócio<input name="negocio" class="input" maxlength="80" placeholder="Ex.: Sabor da Casa"></label>
+          <label class="label">Cidade<input name="cidade" class="input" maxlength="60" placeholder="Fortaleza/CE"></label>
+        </div>
+        <fieldset class="grid gap-2">
+          <legend class="mb-2 text-sm font-semibold">Tipo de negócio</legend>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3" data-slot="nichos"></div>
+        </fieldset>
+        <label class="label">Plano que te interessa
+          <select name="plano" class="input">
+            <option value="Ainda não sei">Ainda não sei</option>
+            <option value="Solo">Solo: atendo sozinho(a)</option>
+            <option value="Equipe">Equipe: tenho equipe</option>
+            <option value="Completo">Completo: tudo liberado</option>
+          </select>
+        </label>
+        <label class="label">E-mail <small>(opcional: é com ele que você vai entrar no painel)</small><input name="email" type="email" class="input" maxlength="120" autocomplete="email"></label>
+        <label class="label">Quer contar mais alguma coisa? <small>(opcional)</small><textarea name="mensagem" class="input" rows="3" maxlength="500" placeholder="Ex.: tenho 3 profissionais e atendo de terça a sábado"></textarea></label>
+        <label class="flex items-start gap-3 text-sm"><input type="checkbox" name="aceite" class="mt-0.5 h-5 w-5 shrink-0" required><span>Autorizo o contato pelo WhatsApp sobre este pedido. Seus dados não são compartilhados. <a href="privacidade.html" class="text-brand underline" target="_blank" rel="noopener">Privacidade</a></span></label>
+        <p class="hidden text-sm font-semibold text-bad" data-slot="erro" role="alert"></p>
+        <button class="btn btn-primary !min-h-[3.25rem]"><i data-lucide="send" class="h-4 w-4"></i>Quero minha página</button>
+      </form>
+      <div class="hidden text-center" data-slot="sucesso">
+        <p class="text-5xl">🎉</p>
+        <h2 class="mt-3 font-display text-2xl font-bold">Recebemos seu pedido!</h2>
+        <p class="mt-2 text-muted">Em breve chamamos você no WhatsApp. Se preferir adiantar, mande uma mensagem agora:</p>
+        <a class="btn btn-wa mt-5" data-slot="wa" target="_blank" rel="noopener"><i data-lucide="message-circle" class="h-4 w-4"></i>Falar no WhatsApp</a>
+        <p class="mt-6"><a href="index.html" class="text-sm text-muted">← Voltar ao site</a></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="icones.js"></script>
+  <script src="supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="nichos.js"></script>
+  <script src="comum.js"></script>
+  <script src="contratar.js"></script>
+</body>
+</html>
