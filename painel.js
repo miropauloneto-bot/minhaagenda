@@ -19,7 +19,7 @@
   const mostrar = (id) => ['v-carregando', 'v-auth', 'v-app'].forEach((v) => $(`#${v}`).classList.toggle('hidden', v !== id));
   const confirma = (msg) => window.confirm(msg);
 
-  document.title = `Painel · ${CONFIG.produto?.nome || 'Minha agenda'}`;
+  document.title = `Painel · ${CONFIG.produto?.nome || 'Lembrou, Marcou'}`;
 
   /* =================================================================
      1. JANELA DE FORMULÁRIO (reaproveitada em todas as abas)
@@ -133,14 +133,14 @@
   const moldura = (conteudo, largo = false) => `
     <div class="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
       <div class="relative hidden overflow-hidden bg-brand p-12 text-brand-contrast lg:flex lg:flex-col lg:justify-between">
-        <a href="index.html" class="flex items-center gap-2.5 font-display text-xl font-extrabold"><span class="grid h-9 w-9 place-items-center rounded-[.7rem] bg-brand-contrast text-brand"><i data-lucide="calendar-check-2" class="h-5 w-5"></i></span>${esc(CONFIG.produto?.nome || 'MinhaAgenda')}</a>
+        <a href="index.html" class="flex items-center gap-2.5 font-display text-xl font-extrabold"><span class="grid h-9 w-9 place-items-center rounded-[.7rem] bg-brand-contrast text-brand"><i data-lucide="calendar-check-2" class="h-5 w-5"></i></span>${esc(CONFIG.produto?.nome || 'Lembrou, Marcou')}</a>
         <p class="relative max-w-md font-display text-5xl font-extrabold leading-[1.02]">Agenda, equipe e dinheiro do dia, no seu bolso.</p>
         <div aria-hidden="true" class="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-blush/40 blur-3xl"></div>
         <p class="relative text-sm opacity-75">Seus clientes marcam pelo link. Você acompanha tudo aqui.</p>
       </div>
       <div class="flex items-center justify-center p-4 sm:p-8">
         <div class="w-full ${largo ? 'max-w-2xl' : 'max-w-sm'}">
-          <a href="index.html" class="mb-8 flex items-center gap-2.5 font-display text-xl font-extrabold lg:hidden"><span class="grid h-9 w-9 place-items-center rounded-[.7rem] bg-brand text-brand-contrast"><i data-lucide="calendar-check-2" class="h-5 w-5"></i></span>${esc(CONFIG.produto?.nome || 'MinhaAgenda')}</a>
+          <a href="index.html" class="mb-8 flex items-center gap-2.5 font-display text-xl font-extrabold lg:hidden"><span class="grid h-9 w-9 place-items-center rounded-[.7rem] bg-brand text-brand-contrast"><i data-lucide="calendar-check-2" class="h-5 w-5"></i></span>${esc(CONFIG.produto?.nome || 'Lembrou, Marcou')}</a>
           ${conteudo}
         </div>
       </div>
@@ -350,7 +350,7 @@
   const temEquipe = () => S.neg.plano !== 'essencial';
   function abasVisiveis() {
     if (S.papel === 'prof') return [
-      ['Principal', [['inicio', 'Início', 'layout-dashboard'], ['agenda', 'Minha agenda', 'calendar-days'], ['clientes', 'Meus clientes', 'contact'], ['financeiro', 'Meus ganhos', 'wallet']]],
+      ['Principal', [['inicio', 'Início', 'layout-dashboard'], ['agenda', 'Lembrou, Marcou', 'calendar-days'], ['clientes', 'Meus clientes', 'contact'], ['financeiro', 'Meus ganhos', 'wallet']]],
       ['Página', [['divulgar', 'Divulgar', 'share-2']]]
     ];
     if (pedido()) return [
@@ -676,7 +676,7 @@
       if (!tag) { tag = document.createElement('span'); tag.dataset.novos = ''; tag.className = 'ml-auto rounded-full bg-bad px-1.5 text-[11px] font-bold leading-5 text-white'; b.appendChild(tag); }
       tag.textContent = n; tag.classList.toggle('hidden', !n);
     });
-    document.title = `${n ? `(${n}) ` : ''}Painel · ${CONFIG.produto?.nome || 'Minha agenda'}`;
+    document.title = `${n ? `(${n}) ` : ''}Painel · ${CONFIG.produto?.nome || 'Lembrou, Marcou'}`;
     if (ultimosNovos !== null && n > ultimosNovos) {
       bipe(); toast(n - ultimosNovos > 1 ? `${n - ultimosNovos} ${L().acao === 'reserva' ? 'reservas novas' : 'pedidos novos'}!` : `${L().acao === 'reserva' ? 'Nova reserva' : 'Novo pedido'}!`);
       if (S.aba === 'pedidos' && !$('#modal').open) abaPedidos();
@@ -763,7 +763,7 @@
     const hoje = isoDate(new Date());
     const prof = S.papel === 'prof';
 
-    $('#conteudo').innerHTML = cabecalho(prof ? 'Minha agenda' : 'Agenda', '', `<button data-acao="novo-agendamento" class="btn btn-primary"><i data-lucide="plus" class="w-4 h-4"></i>Novo agendamento</button>`) + `
+    $('#conteudo').innerHTML = cabecalho(prof ? 'Lembrou, Marcou' : 'Agenda', '', `<button data-acao="novo-agendamento" class="btn btn-primary"><i data-lucide="plus" class="w-4 h-4"></i>Novo agendamento</button>`) + `
       <div class="card p-3 flex flex-wrap items-center gap-2">
         <button data-acao="dia" data-d="-1" class="btn btn-ghost !p-2.5" aria-label="Dia anterior"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
         <input type="date" class="input !w-auto !py-2" value="${S.dia}" data-acao-change="dia-escolhido">

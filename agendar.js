@@ -153,7 +153,7 @@
     slot('endereco-completo', esc(enderecoTxt() || 'Endereço não informado.'));
     slot('ano', new Date().getFullYear());
     const prod = $('[data-slot="produto-link"]');
-    prod.textContent = CONFIG.produto?.nome || 'MinhaAgenda';
+    prod.textContent = CONFIG.produto?.nome || 'Lembrou, Marcou';
     prod.href = `index.html?utm_source=rodape&utm_campaign=${encodeURIComponent(slug || demoId || '')}`;
     mostrarSe('endereco', enderecoTxt());
     mostrarSe('instagram', N.instagram);
@@ -498,7 +498,7 @@
   function baixarICS() {
     const r = B.resultado, z = (d) => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
     const limpa = (s) => String(s).replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
-    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MinhaAgenda//PT-BR', 'BEGIN:VEVENT', `UID:${r.id}@minhaagenda`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(r.inicio)}`, `DTEND:${z(r.fim)}`,
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LembrouMarcou//PT-BR', 'BEGIN:VEVENT', `UID:${r.id}@lembroumarcou`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(r.inicio)}`, `DTEND:${z(r.fim)}`,
       `SUMMARY:${limpa(`${(r.servicos || []).map((s) => s.nome).join(' + ')} — ${N.nome}`)}`, `LOCATION:${limpa(enderecoTxt())}`, `DESCRIPTION:${limpa(`Com ${r.profissional}`)}`,
       'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Lembrete', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = document.createElement('a');

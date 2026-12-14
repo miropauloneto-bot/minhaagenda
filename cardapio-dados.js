@@ -15,7 +15,7 @@ window.LOJA_DADOS = {
   cor: '#d9480f',                        // cor principal da página
   capa: ['Sabor', 'da Casa', 'marmitaria'],
   endereco: 'Rua Exemplo, 456 - Bairro Modelo, Fortaleza - CE',
-  whatsapp: '5585900000000',             // DDI + DDD + número da LOJA (troque pelo do cliente)
+  whatsapp: '5585987971155',             // DDI + DDD + número da LOJA (troque pelo do cliente)
   pedidoMinimo: 15,
   taxaEntrega: 5,
   entrega: true,

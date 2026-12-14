@@ -1,5 +1,5 @@
 # =====================================================================
-# Servidor web da MinhaAgenda (Caddy): HTTPS automático + cabeçalhos de segurança.
+# Servidor web da Lembrou, Marcou (Caddy): HTTPS automático + cabeçalhos de segurança.
 # O domínio vem do arquivo .env (DOMINIO=seudominio.com.br).
 # =====================================================================
 {$DOMINIO} {

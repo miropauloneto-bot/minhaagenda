@@ -259,7 +259,7 @@
   window.ehPedido = (id) => window.nichoPorId(id).modo === 'pedido';
 
   /* Cores da SUA marca (página de vendas e painel) */
-  window.TEMA_PRODUTO = null; /* a marca MinhaAgenda usa as cores padrão de src/app.css */
+  window.TEMA_PRODUTO = null; /* a marca Lembrou, Marcou usa as cores padrão de src/app.css */
 
   /* Textos comuns a todas as páginas de negócio. {nome} e {cidade} são trocados automaticamente. */
   window.TEXTOS = {

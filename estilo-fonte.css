@@ -7,6 +7,7 @@
 @font-face { font-family: 'Bricolage Grotesque'; src: url('bricolage.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: 'Manrope'; src: url('manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: 'Fraunces'; src: url('fraunces.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Geist'; src: url('geist.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Oswald'; src: url('oswald.woff2') format('woff2'); font-weight: 200 700; font-display: swap; }
 
 @tailwind base;
@@ -56,6 +57,25 @@
     --c-nav: 14 13 34;
     color-scheme: dark;
   }
+  /* Páginas públicas da marca (contratar): mesmo visual do site de vendas */
+  [data-tema="site"] {
+    --c-brand: 187 236 76;
+    --c-brand-contrast: 11 15 6;
+    --c-accent: 30 31 35;
+    --c-bg: 8 9 11;
+    --c-surface: 16 17 20;
+    --c-sunken: 12 13 16;
+    --c-text: 245 245 245;
+    --c-muted: 150 152 159;
+    --c-line: 40 41 46;
+    --c-ok: 134 239 172;
+    --c-warn: 251 191 36;
+    --c-bad: 248 113 113;
+    --c-nav: 8 9 11;
+    --font-display: 'Geist';
+    color-scheme: dark;
+  }
+  [data-tema="site"] body { font-family: Geist, system-ui, sans-serif; }
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; } /* sem o flash cinza ao tocar */
   /* Toque responde na hora (sem o atraso de 300 ms do duplo toque) */
   button, a, [role="button"], [role="radio"], summary, label { touch-action: manipulation; }

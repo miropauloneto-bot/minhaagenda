@@ -62,7 +62,7 @@ window.LOJA_ASYNC = true;
     const outros = Object.entries(NICHOS).filter(([, n]) => n.modo === 'pedido')
       .map(([k, n]) => `<a href="loja.html?demo=${k}" aria-current="${k === id}">${esc(n.emoji)} ${esc(n.rotulo.split(' & ')[0])}</a>`).join('');
     const faixa = slotEl('demo-faixa');
-    faixa.innerHTML = `Demonstração do <a href="index.html#demo">${esc(CONFIG.produto?.nome || 'MinhaAgenda')}</a>: dados fictícios, nenhum pedido é gravado.<span class="trocar">${outros}</span>`;
+    faixa.innerHTML = `Demonstração do <a href="index.html#nichos">${esc(CONFIG.produto?.nome || 'Lembrou, Marcou')}</a>: dados fictícios, nenhum pedido é gravado.<span class="trocar">${outros}</span>`;
     faixa.hidden = false;
     return {
       nome: p.nomeDemo, subtitulo: p.rotulo.split(' & ')[0].toLowerCase(), cor: U.rgbParaHex(p.tema.brand),

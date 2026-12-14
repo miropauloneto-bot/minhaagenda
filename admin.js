@@ -11,7 +11,7 @@
   const PLANOS = { essencial: 'Solo', equipe: 'Equipe', ilimitado: 'Completo' };   /* nomes do site de vendas → plano do sistema */
   const ST_INT = { novo: ['Novo', 'bg-brand text-brand-contrast'], contatado: ['Contatado', 'bg-accent text-ink'], liberado: ['Liberado', 'bg-warn/15 text-warn'], cliente: ['Virou cliente', 'bg-ok/15 text-ok'], descartado: ['Descartado', 'bg-sunken text-muted'] };
   const A = { aba: U.lsGet('admin-aba', 'interessados'), filtro: 'abertos', dados: [] };
-  const produto = CONFIG.produto?.nome || 'MinhaAgenda';
+  const produto = CONFIG.produto?.nome || 'Lembrou, Marcou';
   const mostrar = (id) => ['v-carregando', 'v-login', 'v-app'].forEach((v) => $(`#${v}`).classList.toggle('hidden', v !== id));
   const hoje = () => isoDate(new Date());
   const somaDias = (iso, n) => isoDate(new Date(parseISO(iso).getTime() + n * 86400000 + 43200000));
@@ -126,7 +126,7 @@
   }
   function cartaoInteressado(x) {
     const [rot, cor] = ST_INT[x.status] || ST_INT.novo;
-    const msg = `Olá, ${x.nome.split(' ')[0]}! Aqui é da ${produto}. Recebi seu interesse${x.negocio ? ` para o ${x.negocio}` : ''}. Posso te explicar como funciona?`;
+    const msg = `Olá, ${x.nome.split(' ')[0]}! Aqui é do ${produto}. Recebi seu interesse${x.negocio ? ` para o ${x.negocio}` : ''}. Posso te explicar como funciona?`;
     return `<div class="card p-4 ${x.status === 'novo' ? 'border-brand' : ''}">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
@@ -192,7 +192,7 @@
     });
   }
   function textoLiberacao(l) {
-    return `Olá${l.nome ? `, ${l.nome.split(' ')[0]}` : ''}! Seu acesso à ${produto} está liberado. 🎉\n\n1) Abra este link: ${linkLiberacao(l.codigo)}\n2) Toque em "Criar conta"${l.email ? ` usando o e-mail ${l.email}` : ''} e confirme pelo e-mail que você vai receber.\n3) Escolha o tipo de negócio e pronto: sua página é criada na hora.\n\nSeu código: ${l.codigo}`;
+    return `Olá${l.nome ? `, ${l.nome.split(' ')[0]}` : ''}! Seu acesso ao ${produto} está liberado. 🎉\n\n1) Abra este link: ${linkLiberacao(l.codigo)}\n2) Toque em "Criar conta"${l.email ? ` usando o e-mail ${l.email}` : ''} e confirme pelo e-mail que você vai receber.\n3) Escolha o tipo de negócio e pronto: sua página é criada na hora.\n\nSeu código: ${l.codigo}`;
   }
   function mostrarLiberacao(l) {
     const link = linkLiberacao(l.codigo), texto = textoLiberacao(l);
@@ -239,7 +239,7 @@
     const venc = !c.vencimento ? '<span class="text-muted">sem vencimento</span>'
       : c.vencimento < h ? `<b class="text-bad">venceu ${dataBR(c.vencimento)}</b>`
       : c.vencimento <= somaDias(h, 7) ? `<b class="text-warn">vence ${dataBR(c.vencimento)}</b>` : `vence ${dataBR(c.vencimento)}`;
-    const cobranca = `Olá! Aqui é da ${produto}. A mensalidade da página ${c.nome} ${c.vencimento && c.vencimento < h ? 'venceu' : 'vence'} em ${dataBR(c.vencimento)}. Pode pagar pelo Pix quando puder. Obrigado!`;
+    const cobranca = `Olá! Aqui é do ${produto}. A mensalidade da página ${c.nome} ${c.vencimento && c.vencimento < h ? 'venceu' : 'vence'} em ${dataBR(c.vencimento)}. Pode pagar pelo Pix quando puder. Obrigado!`;
     return `<div class="card p-4 ${c.suspenso ? 'opacity-70' : ''}">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">

@@ -1,4 +1,4 @@
-# MinhaAgenda — agendamento online para beleza e bem-estar
+# Lembrou, Marcou (lembroumarcou.com.br) — agendamento online para beleza e bem-estar
 
 Sistema completo para salões, barbearias, esmalterias e clínicas de estética, e agora também para **marmitarias/restaurantes** e **passeios/turismo** (cardápio ou pacotes com pedido pelo WhatsApp).
 
@@ -7,6 +7,7 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
 | Página | Endereço | Para quem |
 |---|---|---|
 | Página de vendas | `/` | Seus anúncios e visitas |
+| Página de cada nicho | `/nicho.html?n=marmitaria` | Anúncio específico de cada tipo de negócio |
 | Demonstrações | `/agendar.html?demo=barbearia` | Mostrar sem banco de dados |
 | Página do negócio | `/agendar.html?n=nome-do-negocio` | O cliente final agendar |
 | Cardápio / pacotes | `/loja.html?n=nome-do-negocio` | Cliente de marmitaria ou passeio fazer o pedido (o link de agendar também redireciona) |
@@ -15,6 +16,36 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
 | Painel | `/painel.html` | Dono e profissionais |
 | **Administração** | `/admin.html` | Só você: interessados, clientes, vencimentos, liberações |
 | Privacidade | `/privacidade.html` | Exigida por lei e pelos anúncios do Instagram/Facebook |
+
+---
+
+## Novidades da versão 7: visual novo e domínio próprio
+
+- **Página inicial nova** (`index.html`) com o visual do site que você montou na Vercel: fundo escuro, verde-limão, fotos dos nichos, planos Solo / Equipe / Completo.
+- **Uma página por nicho** (`nicho.html?n=salao`, `barbearia`, `estetica`, `marmitaria`, `passeios`), com a cor do nicho e a **demonstração de verdade** dentro de um celular, para o visitante testar.
+- Os textos de cada nicho ficam no começo do **`site.js`** (lista `NICHOS_SITE`). O visual fica no **`site.css`**.
+- As fotos são `nicho-salao.webp`, `nicho-barbearia.webp`, `nicho-estetica.webp`, `nicho-marmitaria.webp` e `nicho-passeios.webp`. Sem elas, os cartões aparecem com um fundo colorido.
+- O formulário **Quero contratar** também ganhou o visual escuro.
+- Nome do produto: **Lembrou, Marcou**. Arquivo **`CNAME`** com `lembroumarcou.com.br` para o GitHub Pages.
+
+### Ligar o domínio lembroumarcou.com.br (uma vez)
+
+1. **No site onde você registrou o domínio** (registro.br, Hostinger…), abra a zona de DNS e crie:
+
+   | Tipo | Nome | Valor |
+   |---|---|---|
+   | A | (vazio ou @) | 185.199.108.153 |
+   | A | (vazio ou @) | 185.199.109.153 |
+   | A | (vazio ou @) | 185.199.110.153 |
+   | A | (vazio ou @) | 185.199.111.153 |
+   | CNAME | www | miropauloneto-bot.github.io |
+
+   Apague outros registros A ou CNAME do mesmo nome que já existam (por exemplo, os de "estacionamento" do registrador).
+2. **No GitHub**: repositório → **Settings → Pages → Custom domain**: `lembroumarcou.com.br` → **Save**. Quando o teste ficar verde (pode levar de minutos a algumas horas), marque **Enforce HTTPS**.
+3. **No Supabase**: **Authentication → URL Configuration**:
+   - **Site URL**: `https://lembroumarcou.com.br`
+   - **Redirect URLs**: adicione `https://lembroumarcou.com.br/**` (pode manter o endereço antigo do github.io também).
+4. Pronto: o site abre em `https://lembroumarcou.com.br`, o painel em `/painel.html` e a administração em `/admin.html`. O endereço antigo do github.io passa a redirecionar sozinho para o domínio.
 
 ---
 
@@ -268,7 +299,7 @@ npm run build    # gera app.css e icones.js
 - **Link direto para uma demonstração:** `https://seudominio.com.br/?nicho=barbearia#demo` abre a página já com a demonstração do nicho.
 - **Imagem de compartilhamento:** `og-image.png` aparece quando o link é postado no Instagram, WhatsApp e Facebook.
 - **Política de privacidade:** use `https://seudominio.com.br/privacidade.html`, exigida pela Meta em formulários de anúncio.
-- **Indicação no rodapé:** cada página de cliente tem no rodapé "Agendamento online por MinhaAgenda", com link rastreado (`utm_source=rodape`). Cliente do salão que gostou chega até você.
+- **Indicação no rodapé:** cada página de cliente tem no rodapé "Agendamento online por Lembrou, Marcou", com link rastreado (`utm_source=rodape`). Cliente do salão que gostou chega até você.
 
 ---
 
@@ -407,7 +438,11 @@ A aba **Clientes** é montada sozinha a partir dos agendamentos:
 
 | Arquivo | O que é |
 |---|---|
-| `index.html` | Página de vendas |
+| `index.html` | Página de vendas (visual escuro) |
+| `nicho.html` · `site.js` · `site.css` | Página de cada nicho, textos e visual do site de vendas |
+| `nicho-*.webp` | Fotos dos nichos |
+| `geist.woff2` · `instrument-serif-italic.woff2` | Fontes do site de vendas |
+| `CNAME` | Seu domínio para o GitHub Pages |
 | `agendar.html` | Página pública de cada negócio (e as demonstrações) |
 | `loja.html` · `loja.js` | Página pública dos nichos de pedido (marmitaria, passeios) |
 | `catalogo.js` | Motor do cardápio/vitrine (carrinho, escolhas, mensagem do WhatsApp) |

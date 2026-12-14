@@ -7,7 +7,7 @@
   'use strict';
   const { $, esc, icons, mascaraFone, soDigitos, msgErro, waLink } = U;
   const q = new URLSearchParams(location.search);
-  const produto = CONFIG.produto?.nome || 'MinhaAgenda';
+  const produto = CONFIG.produto?.nome || 'Lembrou, Marcou';
   document.querySelectorAll('[data-slot="produto"]').forEach((e) => { e.textContent = produto; });
   const nichoInicial = NICHOS[q.get('nicho')] ? q.get('nicho') : '';
   $('[data-slot="nichos"]').innerHTML = Object.entries(NICHOS).map(([id, n]) => `
@@ -44,7 +44,7 @@
     btn.disabled = false;
     if (error) return falha(msgErro(error));
     const tipo = NICHOS[nicho] ? NICHOS[nicho].rotulo.split(' & ')[0].toLowerCase() : 'meu negócio';
-    $('[data-slot="wa"]').href = waLink(CONFIG.produto?.whatsapp || '', `Olá! Acabei de pedir minha página da ${produto} (${tipo}${f.negocio.value.trim() ? `: ${f.negocio.value.trim()}` : ''}). Meu nome é ${f.nome.value.trim()}.`);
+    $('[data-slot="wa"]').href = waLink(CONFIG.produto?.whatsapp || '', `Olá! Acabei de pedir minha página do ${produto} (${tipo}${f.negocio.value.trim() ? `: ${f.negocio.value.trim()}` : ''}). Meu nome é ${f.nome.value.trim()}.`);
     f.classList.add('hidden');
     $('[data-slot="sucesso"]').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });

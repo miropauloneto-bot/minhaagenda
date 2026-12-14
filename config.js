@@ -12,7 +12,7 @@ window.CONFIG = {
 
   /* 2) Seu produto (aparece na página de vendas) */
   produto: {
-    nome: 'MinhaAgenda',
+    nome: 'Lembrou, Marcou',
     slogan: 'Agenda online para quem cuida da beleza dos outros',
     whatsapp: '5585987971155',          // SEU WhatsApp de vendas (DDI + DDD + número)
     email: 'miropauloneto@gmail.com',
