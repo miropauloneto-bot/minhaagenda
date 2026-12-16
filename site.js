@@ -106,6 +106,7 @@
     const id = new URLSearchParams(location.search).get('n');
     const n = NICHOS_SITE.find((x) => x.id === id) || NICHOS_SITE[0];
     document.documentElement.style.setProperty('--nicho', n.cor);
+    document.documentElement.dataset.nicho = n.id;   /* fundo com o tema do nicho (fundos.css) */
     document.title = `${NOME} para ${n.nome.toLowerCase()}`;
     $('meta[name="description"]')?.setAttribute('content', n.lead);
     const bg = $('[data-bg]');

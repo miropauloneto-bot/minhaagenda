@@ -64,6 +64,7 @@ window.LOJA_ASYNC = true;
     const faixa = slotEl('demo-faixa');
     faixa.innerHTML = `Demonstração do <a href="index.html#nichos">${esc(CONFIG.produto?.nome || 'Lembrou, Marcou')}</a>: dados fictícios, nenhum pedido é gravado.<span class="trocar">${outros}</span>`;
     faixa.hidden = false;
+    document.documentElement.dataset.nicho = id;   /* fundo com o tema do nicho (fundos.css) */
     return {
       nome: p.nomeDemo, subtitulo: p.rotulo.split(' & ')[0].toLowerCase(), cor: U.rgbParaHex(p.tema.brand),
       endereco: [`Rua Exemplo, 123`, CONFIG.produto?.cidade].filter(Boolean).join(' - '),
@@ -84,6 +85,7 @@ window.LOJA_ASYNC = true;
     if (error) throw error;
     if (!n || !n.ativo) return null;
     const p = nichoPorId(n.nicho);
+    document.documentElement.dataset.nicho = n.nicho;   /* fundo com o tema do nicho (fundos.css) */
     if (p.modo !== 'pedido') { location.replace(`agendar.html?n=${encodeURIComponent(slug)}`); return 'redirecionado'; }
     const [sv, hr] = await Promise.all([
       sb.from('servicos').select('id,nome,descricao,preco,preco_de,categoria,selo,img_url,opcoes').eq('negocio_id', n.id).eq('ativo', true).order('ordem').order('nome'),

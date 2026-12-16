@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#3d35f5">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="fundos.css">
 </head>
 <body class="bg-page text-ink">
 
@@ -47,7 +48,7 @@
 
     <main>
       <!-- ===== TOPO ===== -->
-      <div class="pontilhado-claro bg-gradient-to-b from-brand/15 via-brand/5 to-page">
+      <div class="fx fx-1 pontilhado-claro bg-gradient-to-b from-brand/15 via-brand/5 to-page">
       <section class="wrap grid items-center gap-10 py-10 md:py-16 lg:grid-cols-[1.1fr_.9fr]">
         <div>
           <p class="tag"><span class="h-2 w-2 rounded-full bg-brand [animation:pulso_1.6s_infinite]"></span><span data-slot="hero-selo"></span></p>
@@ -71,7 +72,7 @@
       </div>
 
       <!-- ===== SERVIÇOS ===== -->
-      <section id="servicos" class="border-y border-line bg-surface">
+      <section id="servicos" class="fx fx-2 border-y border-line bg-surface">
         <div class="wrap py-12 md:py-16">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -85,7 +86,7 @@
       </section>
 
       <!-- ===== AGENDAMENTO ===== -->
-      <section id="agendar" class="wrap scroll-mt-20 py-12 md:py-16">
+      <div class="fx fx-3"><section id="agendar" class="wrap scroll-mt-20 py-12 md:py-16">
         <div class="grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
           <div>
             <h2 class="text-3xl font-bold md:text-4xl">Reserve seu horário</h2>
@@ -96,10 +97,10 @@
             <div id="booking" class="panel elevado overflow-hidden" aria-live="polite"></div>
           </div>
         </div>
-      </section>
+      </section></div>
 
       <!-- ===== PORTFÓLIO ===== -->
-      <section id="portfolio" class="border-y border-line bg-surface" data-se="portfolio">
+      <section id="portfolio" class="fx fx-4 border-y border-line bg-surface" data-se="portfolio">
         <div class="wrap py-12 md:py-16">
           <h2 class="text-3xl font-bold md:text-4xl">Trabalhos</h2>
           <div class="mt-5 flex gap-2 overflow-x-auto no-scrollbar" data-slot="filtros"></div>
@@ -108,13 +109,13 @@
       </section>
 
       <!-- ===== DEPOIMENTOS ===== -->
-      <section class="wrap py-12 md:py-16" data-se="depoimentos">
+      <div class="fx fx-5"><section class="wrap py-12 md:py-16" data-se="depoimentos">
         <h2 class="text-3xl font-bold md:text-4xl">Quem vem, volta</h2>
         <div class="mt-6 grid gap-4 md:grid-cols-3" data-slot="depoimentos"></div>
-      </section>
+      </section></div>
 
       <!-- ===== INFORMAÇÕES ===== -->
-      <section class="wrap grid gap-4 pb-12 md:grid-cols-2 md:pb-16">
+      <div class="fx fx-6"><section class="wrap grid gap-4 pb-12 md:grid-cols-2 md:pb-16">
         <div class="card p-6">
           <h2 class="text-2xl font-bold">Horários</h2>
           <dl class="mt-4 grid gap-2 text-sm" data-slot="tabela-horarios"></dl>
@@ -128,10 +129,10 @@
             <a data-wa="Olá, {nome}!" class="btn btn-ghost btn-sm"><i data-lucide="message-circle" class="h-4 w-4"></i>WhatsApp</a>
           </div>
         </div>
-      </section>
+      </section></div>
 
       <!-- ===== DÚVIDAS ===== -->
-      <section class="border-t border-line bg-surface">
+      <section class="fx fx-7 border-t border-line bg-surface">
         <div class="wrap max-w-3xl py-12 md:py-16">
           <h2 class="text-3xl font-bold md:text-4xl">Dúvidas</h2>
           <div class="mt-6 grid gap-3" data-slot="faq"></div>

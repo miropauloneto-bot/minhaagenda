@@ -31,7 +31,11 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
   - botão **Bloquear horário** já com o dia e a hora preenchidos;
   - no celular aparece um profissional por vez: troque tocando na foto/iniciais.
 - A visão **Lista** continua igual à de antes.
-- Arquivos novos: `agenda-grade.css` e `atualizacao-v8.sql`. Alterados: `painel.js` e `painel.html`.
+- **Fundos com o tema de cada nicho** (arquivo novo `fundos.css`): desenhos leves do próprio nicho (tesoura, navalha e pente na barbearia; secador e escova no salão; esmalte na esmalteria; folhas e lótus na estética; talheres e tigela na marmitaria; montanha, bússola e ondas nos passeios), com luzes suaves na cor do tema.
+  - Na página do cliente (`agendar.html`) cada parte tem um fundo próprio: topo, serviços, agendamento, trabalhos, depoimentos, horários e dúvidas.
+  - No cardápio/pacotes (`loja.html`) e nas páginas de venda (`index.html`, `nicho.html`) as laterais ganharam o fundo desenhado.
+  - Os desenhos pegam a cor do tema sozinhos, inclusive a cor escolhida pelo dono no painel.
+- Arquivos novos: `agenda-grade.css`, `fundos.css` e `atualizacao-v8.sql`. Alterados: `painel.js`, `painel.html`, `agendar.html`, `agendar.js`, `loja.html`, `loja.js`, `index.html`, `nicho.html` e `site.js`.
 
 ### Ativar a versão 8 (uma vez)
 

@@ -142,6 +142,7 @@
 
   function renderEstatico() {
     U.aplicarTema(N.tema, N.cor);
+    document.documentElement.dataset.nicho = N.nicho;   /* fundo com o tema do nicho (fundos.css) */
     document.title = `${N.nome} · Agende online`;
     slot('nome', esc(N.nome));
     slot('emoji', N.emoji);
