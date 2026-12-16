@@ -35,6 +35,9 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
   - Na página do cliente (`agendar.html`) cada parte tem um fundo próprio: topo, serviços, agendamento, trabalhos, depoimentos, horários e dúvidas.
   - No cardápio/pacotes (`loja.html`) e nas páginas de venda (`index.html`, `nicho.html`) as laterais ganharam o fundo desenhado.
   - Os desenhos pegam a cor do tema sozinhos, inclusive a cor escolhida pelo dono no painel.
+- **Fotos reais do serviço** na página do cliente: no topo (à direita, com o texto legível à esquerda) e numa faixa entre Serviços e Agendamento. Usa as 2 primeiras fotos do **Portfólio** do negócio; sem fotos, usa a foto do nicho (`nicho-*.webp`). No cardápio/pacotes, a foto do nicho vai na capa.
+- **Páginas de nicho claras** (salão, esmalteria, estética, marmitaria e passeios). A barbearia continua escura.
+- **Esmalteria de volta** na página principal e em `nicho.html?n=esmalteria`. Falta a foto: salve uma foto de manicure como **`nicho-esmalteria.webp`** (formato retrato, uns 720×900) na pasta do site. Enquanto não tiver, aparecem desenhos de esmalte no lugar.
 - Arquivos novos: `agenda-grade.css`, `fundos.css` e `atualizacao-v8.sql`. Alterados: `painel.js`, `painel.html`, `agendar.html`, `agendar.js`, `loja.html`, `loja.js`, `index.html`, `nicho.html` e `site.js`.
 
 ### Ativar a versão 8 (uma vez)

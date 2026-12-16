@@ -143,6 +143,14 @@
   function renderEstatico() {
     U.aplicarTema(N.tema, N.cor);
     document.documentElement.dataset.nicho = N.nicho;   /* fundo com o tema do nicho (fundos.css) */
+    /* foto real no topo e na faixa: fotos do portfólio do negócio; sem elas, a foto do nicho */
+    {
+      const reais = (N.portfolio || []).map((p) => p.img).filter((u) => u && /^(https:|[\w-]+\.(webp|jpe?g|png)$)/i.test(u));
+      const css = (u) => `url("${String(u).replace(/["\\\n\r]/g, '')}")`;
+      const f1 = reais[0] || `nicho-${N.nicho}.webp`, f2 = reais[1] || reais[0] || `nicho-${N.nicho}.webp`;
+      document.documentElement.style.setProperty('--foto', css(f1));
+      document.documentElement.style.setProperty('--foto2', css(f2));
+    }
     document.title = `${N.nome} · Agende online`;
     slot('nome', esc(N.nome));
     slot('emoji', N.emoji);
