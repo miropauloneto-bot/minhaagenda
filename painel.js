@@ -5,6 +5,8 @@
 (() => {
   'use strict';
   const { $, $$, esc, brl, fmtDur, isoDate, parseISO, dataLonga, icons, horaNoFuso, dataNoFuso, localParaISO, mascaraFone, soDigitos, waLink, msgErro, toast, slugify } = U;
+  /* link "redefinir senha" do e-mail: lê ANTES de criar o cliente Supabase, que limpa o endereço */
+  let recuperandoSenha = /type=recovery/.test(location.hash + location.search);
   const sb = U.sb();
   const S = { user: null, neg: null, papel: 'dono', meuProf: null, profs: [], servicos: [], aba: U.lsGet('aba', 'inicio'), dia: isoDate(new Date()), filtroProf: '' };
   let conviteURL = new URLSearchParams(location.search).get('convite');   // link de convite de profissional
@@ -310,6 +312,7 @@
     const { data: { session } } = await sb.auth.getSession();
     S.user = session?.user || null;
     if (!S.user) return telaAuth(conviteURL ? 'criar' : 'entrar');
+    if (recuperandoSenha) { recuperandoSenha = false; return telaAuth('nova'); }
     if (conviteURL) {
       const cod = conviteURL; conviteURL = null;
       history.replaceState(null, '', location.pathname);
