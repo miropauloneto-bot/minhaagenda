@@ -8,7 +8,7 @@
   /* link "redefinir senha" do e-mail: lê ANTES de criar o cliente Supabase, que limpa o endereço */
   let recuperandoSenha = /type=recovery/.test(location.hash + location.search);
   const sb = U.sb();
-  const S = { user: null, neg: null, papel: 'dono', meuProf: null, profs: [], servicos: [], aba: U.lsGet('aba', 'inicio'), dia: isoDate(new Date()), filtroProf: '' };
+  const S = { user: null, neg: null, papel: 'dono', meuProf: null, profs: [], servicos: [], aba: U.lsGet('aba', 'inicio'), dia: isoDate(new Date()), filtroProf: '', visao: U.lsGet('visaoAgenda', 'grade'), gradeProf: '' };
   let conviteURL = new URLSearchParams(location.search).get('convite');   // link de convite de profissional
   /* liberação: código que o administrador gera para o cliente criar a página (vale após confirmar o e-mail) */
   let liberacaoURL = (new URLSearchParams(location.search).get('liberacao') || U.lsGet('liberacao') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
@@ -381,6 +381,7 @@
   }
   function abrirAba(id) {
     S.aba = id; U.lsSet('aba', id);
+    $('#conteudo').classList.remove('agenda-larga');
     const item = ([k, r, ic], estilo) => `<button type="button" data-aba="${k}" aria-current="${k === id ? 'page' : 'false'}" class="${estilo(k === id)}"><i data-lucide="${ic}" class="h-5 w-5 shrink-0"></i><span class="truncate">${r}</span></button>`;
     $('[data-slot="nav-lateral"]').innerHTML = abasVisiveis().map(([grupo, itens]) => `
       <p class="px-3 pb-1 pt-4 text-xs font-bold text-white/45">${grupo}</p>
@@ -754,9 +755,15 @@
     const fim = localParaISO(isoDate(new Date(parseISO(S.dia).getTime() + 86400000 * 1.5)), '00:00', fuso());
     let q = sb.from('agendamentos').select('*').eq('negocio_id', S.neg.id).gte('inicio', ini).lt('inicio', fim).order('inicio');
     if (S.filtroProf) q = q.eq('profissional_id', S.filtroProf);
-    const { data, error } = await q;
-    if (S.aba !== 'agenda') return;
+    const grade = S.visao === 'grade';
+    const [r, rb, rh] = await Promise.all([q,
+      grade ? sb.from('bloqueios').select('*').eq('negocio_id', S.neg.id).lt('inicio', fim).gt('fim', ini) : { data: [] },
+      grade ? sb.from('horarios').select('abre,fecha').eq('negocio_id', S.neg.id).eq('dia_semana', parseISO(S.dia).getDay()) : { data: [] }]);
+    const { data, error } = r;
+    if (S.aba !== 'agenda' || arrasto) return;
     if (error) { $('#conteudo').innerHTML = vazio(esc(msgErro(error))); return; }
+    bloqsAtual = rb.data || [];
+    const rolagem = grade && S._gDia === S.dia && $('#ag-wrap') ? $('#ag-wrap').scrollTop : null;
     const lista = agendaAtual = data.filter((a) => dataNoFuso(a.inicio, fuso()) === S.dia);
     const ativos = lista.filter((a) => a.status !== 'cancelado');
     const previsto = ativos.filter((a) => a.status === 'confirmado').reduce((t, a) => t + Number(a.valor_total), 0);
@@ -773,7 +780,9 @@
         <button data-acao="dia" data-d="1" class="btn btn-ghost !p-2.5" aria-label="Próximo dia"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
         ${S.dia !== hoje ? '<button data-acao="hoje" class="btn btn-ghost btn-sm">Hoje</button>' : ''}
         <p class="font-semibold capitalize ml-1">${esc(dataLonga(S.dia))}</p>
-        <button data-acao="atualizar" class="btn btn-ghost btn-sm ml-auto"><i data-lucide="refresh-cw" class="w-4 h-4"></i>Atualizar</button>
+        <div class="ag-vis ml-auto" role="group" aria-label="Como ver a agenda"><button type="button" data-acao="visao" data-v="grade" aria-pressed="${grade}"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Grade</button><button type="button" data-acao="visao" data-v="lista" aria-pressed="${!grade}"><i data-lucide="layers" class="w-4 h-4"></i>Lista</button></div>
+        ${grade && !prof ? '<button data-acao="grade-bloq" class="btn btn-ghost btn-sm"><i data-lucide="calendar-off" class="w-4 h-4"></i>Bloquear horário</button>' : ''}
+        <button data-acao="atualizar" class="btn btn-ghost btn-sm" aria-label="Atualizar"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
       </div>
       ${!prof && S.profs.length > 1 ? `<div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar">${[{ id: '', nome: 'Todos' }, ...S.profs].map((p) => `<button data-acao="filtro-prof" data-id="${p.id}" class="chip ${S.filtroProf === p.id ? 'chip-on' : ''}">${esc(p.nome)}</button>`).join('')}</div>` : ''}
       <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -782,10 +791,12 @@
         <div class="card p-4"><p class="text-xs text-muted">Recebido</p><p class="text-xl font-bold text-ok">${reais(recebido)}</p></div>
         <div class="card p-4"><p class="text-xs text-muted">${prof ? 'Minha comissão' : 'Comissões'}</p><p class="text-xl font-bold">${reais(comissao)}</p></div>
       </div>
-      <div class="mt-4 grid gap-3">
+      ${grade ? htmlGrade(lista, bloqsAtual, rh.data || []) : `<div class="mt-4 grid gap-3">
         ${lista.length ? lista.map(cardAgendamento).join('') : vazio('Nenhum agendamento neste dia.')}
-      </div>`;
+      </div>`}`;
+    $('#conteudo').classList.toggle('agenda-larga', grade);
     icons();
+    if (grade) posGrade(rolagem);
     timerAgenda = setInterval(() => { if (S.aba === 'agenda' && !document.hidden && !$('#modal').open) abaAgenda(); }, 60000);
   }
 
@@ -821,6 +832,165 @@
       </article>`;
   }
 
+  /* =================================================================
+     6a. AGENDA EM GRADE — uma coluna por profissional (versão 8)
+     Clique no vazio = encaixe · arrastar o card = remarcar (dono)
+     ================================================================= */
+  const PX = 1.4;   // pixels por minuto (84 px por hora)
+  const CORES_SERV = ['#a9dcf7', '#ffc98a', '#86dccf', '#ffa8c8', '#cfc4ff', '#bfe3a4', '#ffe27a', '#f9b7a5'];
+  const CORES_PROF = ['#4f7fe0', '#1f9a96', '#e0614a', '#b8479a', '#7a5af0', '#2f8f4e', '#c77d14', '#d04a6c'];
+  let arrasto = null, arrastou = false, gradeIni = 480, gradeFim = 1200, novoId = null, bloqsAtual = [];
+  const corServ = (a) => { const k = String(a.servicos?.[0]?.id || a.servicos?.[0]?.nome || ''); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) | 0; return CORES_SERV[Math.abs(h) % CORES_SERV.length]; };
+  const corProf = (id) => CORES_PROF[Math.max(0, S.profs.findIndex((p) => p.id === id)) % CORES_PROF.length];
+  const iniciais = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const avatarProf = (p) => `<span class="ag-av" style="background:${corProf(p.id)};--rc:${corProf(p.id)}">${esc(iniciais(p.nome))}</span>`;
+  const estreito = () => matchMedia('(max-width: 767px)').matches;
+  const nomeProf = (id) => S.profs.find((p) => p.id === id)?.nome || '';
+  /* minuto do dia (0–1440) de um horário, no fuso do negócio, preso ao dia aberto */
+  function minNoDia(ts) { const d = dataNoFuso(ts, fuso()); if (d < S.dia) return 0; if (d > S.dia) return 1440; return U.toMin(horaNoFuso(ts, fuso())); }
+
+  function colunasGrade(lista) {
+    let cols = S.papel === 'prof' ? S.profs.filter((p) => p.id === S.meuProf)
+      : S.profs.filter((p) => p.ativo || lista.some((a) => a.profissional_id === p.id));
+    if (S.filtroProf) cols = cols.filter((p) => p.id === S.filtroProf);
+    if (!S.filtroProf && S.papel !== 'prof' && lista.some((a) => !a.profissional_id && a.status !== 'cancelado')) cols = [...cols, { id: '', nome: 'Sem profissional' }];
+    return cols;
+  }
+
+  function htmlGrade(lista, bloqs, horarios) {
+    const todas = colunasGrade(lista);
+    if (!todas.length) return `<div class="mt-4">${vazio('Cadastre um profissional para ver a agenda em grade.')}</div>`;
+    const ativos = lista.filter((a) => a.status !== 'cancelado');
+    const cancelados = lista.length - ativos.length;
+    const faixas = horarios.map((h) => [U.toMin(h.abre), U.toMin(h.fecha)]).sort((a, b) => a[0] - b[0]);
+    const evs = ativos.map((a) => [minNoDia(a.inicio), minNoDia(a.fim)]);
+    let ini = Math.min(...faixas.map((f) => f[0]), ...evs.map((e) => e[0]));
+    let fim = Math.max(...faixas.map((f) => f[1]), ...evs.map((e) => e[1]));
+    if (!isFinite(ini) || !isFinite(fim)) { ini = 480; fim = 1200; }
+    ini = Math.max(0, Math.floor(ini / 60) * 60);
+    fim = Math.min(1440, Math.max(ini + 60, Math.ceil(fim / 60) * 60));
+    gradeIni = ini; gradeFim = fim;
+    const um = estreito() && todas.length > 1;
+    if (um && !todas.some((p) => p.id === S.gradeProf)) S.gradeProf = todas[0].id;
+    const cols = um ? todas.filter((p) => p.id === S.gradeProf) : todas;
+    const alt = (fim - ini) * PX, y = (m) => (m - ini) * PX;
+    const dono = S.papel === 'dono';
+    const hojeAqui = S.dia === dataNoFuso(new Date(), fuso());
+    /* faixas fechadas = o que fica fora do horário de funcionamento do dia */
+    const fechados = []; let t = ini;
+    faixas.forEach(([a, b]) => { if (a > t) fechados.push([t, Math.min(a, fim)]); t = Math.max(t, b); });
+    if (t < fim) fechados.push([t, fim]);
+    const qtd = (id) => { const n = ativos.filter((a) => (a.profissional_id || '') === id).length; return n === 1 ? '1 atendimento' : `${n} atendimentos`; };
+
+    let h = `<div class="ag-wrap" id="ag-wrap"><div class="ag-grid" style="grid-template-columns:3.25rem repeat(${cols.length},minmax(${um ? 0 : 9.5}rem,1fr));--hora:${60 * PX}px">`;
+    h += '<div class="ag-corner"></div>';
+    h += um
+      ? `<div class="ag-hd ag-tabs">${todas.map((p) => `<button type="button" class="ag-tab" data-acao="grade-prof" data-id="${p.id}" aria-pressed="${p.id === S.gradeProf}">${avatarProf(p)}${esc(p.nome.split(' ')[0])}</button>`).join('')}</div>`
+      : cols.map((p) => `<div class="ag-hd">${avatarProf(p)}${esc(p.nome)}<small>${qtd(p.id)}</small></div>`).join('');
+    h += `<div class="ag-horas" style="height:${alt}px">`;
+    for (let m = ini + 60; m < fim; m += 60) h += `<span style="top:${y(m)}px">${U.toHHMM(m)}</span>`;
+    h += '</div>';
+    cols.forEach((p) => {
+      const pode = !!p.id && (dono || p.id === S.meuProf);
+      h += `<div class="ag-col${pode ? '' : ' so-ver'}"${pode ? ' data-acao="grade-novo"' : ''} data-prof="${p.id}" style="height:${alt}px">`;
+      fechados.forEach(([a, b]) => { h += `<div class="ag-fechado" style="top:${y(a)}px;height:${(b - a) * PX}px"></div>`; });
+      bloqs.filter((b) => !b.profissional_id || b.profissional_id === p.id).forEach((b) => {
+        const a = Math.max(ini, minNoDia(b.inicio)), z = Math.min(fim, minNoDia(b.fim));
+        if (z > a) h += `<div class="ag-bq" data-acao="bloq-ver" data-id="${b.id}" style="top:${y(a)}px;height:${(z - a) * PX}px">${esc(b.motivo || 'Bloqueado')} · ${U.toHHMM(a)}–${U.toHHMM(z)}</div>`;
+      });
+      ativos.filter((a) => (a.profissional_id || '') === p.id).forEach((a) => {
+        const m1 = minNoDia(a.inicio), m2 = minNoDia(a.fim), ht = Math.max(18, (m2 - m1) * PX - 3);
+        const servs = (a.servicos || []).map((x) => x.nome).join(' + ');
+        const tg = { concluido: 'Pago', faltou: 'Faltou' }[a.status] || (a.origem === 'online' ? 'Online' : '');
+        const mov = dono && a.status === 'confirmado' && p.id;
+        h += `<div class="ag-ev st-${a.status}${a.id === novoId ? ' novo' : ''}" data-acao="ver-ag" data-id="${a.id}" data-mov="${mov ? 1 : 0}" style="top:${y(m1) + 1}px;height:${ht}px;background:${corServ(a)}" title="${esc(a.cliente_nome)} · ${esc(servs)}">`
+          + (tg && ht > 34 ? `<span class="tg">${tg}</span>` : '')
+          + (ht < 40
+            ? `<b><span class="h">${horaNoFuso(a.inicio, fuso())}</span> ${esc(a.cliente_nome)}</b>`
+            : `<span class="h">${horaNoFuso(a.inicio, fuso())} – ${horaNoFuso(a.fim, fuso())}</span><b>${esc(a.cliente_nome)}</b>${ht > 56 ? `<span class="sv">${esc(servs)}</span>` : ''}`)
+          + '</div>';
+      });
+      if (hojeAqui) { const n = U.toMin(horaNoFuso(new Date(), fuso())); if (n > ini && n < fim) h += `<div class="ag-agora" style="top:${y(n)}px"></div>`; }
+      h += '</div>';
+    });
+    h += '</div></div>';
+    h += `<p class="ag-dica">${dono ? 'Clique num espaço vazio para marcar um encaixe. Arraste um card para mudar o horário ou o profissional.' : 'Toque num espaço vazio para marcar ou num card para ver os detalhes.'}${cancelados ? ` ${cancelados === 1 ? '1 cancelado não aparece' : `${cancelados} cancelados não aparecem`} na grade (veja em Lista).` : ''}</p>`;
+    return h;
+  }
+
+  function posGrade(rolagem) {
+    const w = $('#ag-wrap'); if (!w) return;
+    S._gDia = S.dia;
+    const n = w.querySelector('.ag-ev.novo');
+    if (n) { w.scrollTop = Math.max(0, n.offsetTop - w.clientHeight / 2); novoId = null; return; }
+    if (rolagem != null) { w.scrollTop = rolagem; return; }
+    const alvo = S.dia === dataNoFuso(new Date(), fuso()) ? U.toMin(horaNoFuso(new Date(), fuso())) - 60 : gradeIni;
+    w.scrollTop = Math.max(0, (alvo - gradeIni) * PX);
+  }
+
+  function verAgendamento(id) {
+    const a = agendaAtual.find((x) => x.id === id); if (!a) return;
+    const dica = S.papel === 'dono' && a.status === 'confirmado' ? '<p class="text-sm text-muted">Para remarcar, feche esta janela e arraste o card na grade.</p>' : '';
+    modal({ titulo: `${horaNoFuso(a.inicio, fuso())} · ${a.cliente_nome}`, corpo: cardAgendamento(a) + dica, ok: 'Fechar', soFechar: true, aoSalvar() {} });
+  }
+
+  function verBloqueio(id) {
+    const b = bloqsAtual.find((x) => x.id === id); if (!b) return;
+    const quem = b.profissional_id ? nomeProf(b.profissional_id) || '—' : 'Todos (o negócio fecha)';
+    const f = (ts) => `${new Date(ts).toLocaleDateString('pt-BR', { timeZone: fuso(), day: '2-digit', month: '2-digit' })} ${horaNoFuso(ts, fuso())}`;
+    const corpo = `<p class="text-sm"><b>${esc(quem)}</b><br>${f(b.inicio)} até ${f(b.fim)}</p>`;
+    if (S.papel !== 'dono') return modal({ titulo: b.motivo || 'Bloqueio', corpo, ok: 'Fechar', soFechar: true, aoSalvar() {} });
+    modal({
+      titulo: b.motivo || 'Bloqueio', ok: 'Liberar horário',
+      corpo: corpo + '<p class="text-sm text-muted">Liberar apaga este bloqueio e o horário volta a aparecer para os clientes.</p>',
+      async aoSalvar() { const { error } = await sb.from('bloqueios').delete().eq('id', id); if (error) throw error; toast('Horário liberado.'); abaAgenda(); }
+    });
+  }
+
+  /* Arrastar para remarcar (só o dono, só agendamentos confirmados) */
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.ag-ev[data-mov="1"]'); if (!el || e.button > 0) return;
+    e.preventDefault();                                  // não seleciona texto ao arrastar
+    const w = $('#ag-wrap');
+    arrasto = { el, w, id: el.dataset.id, x: e.clientX, y: e.clientY, st: w.scrollTop, oy: e.clientY - el.getBoundingClientRect().top, mv: false, alvo: null };
+    try { el.setPointerCapture(e.pointerId); } catch { /* ignora */ }
+  });
+  document.addEventListener('pointermove', (e) => {
+    const g = arrasto; if (!g) return;
+    const dx = e.clientX - g.x;
+    if (!g.mv && Math.hypot(dx, e.clientY - g.y) < 6) return;
+    g.mv = true; g.el.classList.add('arrastando');
+    const wr = g.w.getBoundingClientRect();
+    if (e.clientY > wr.bottom - 40) g.w.scrollTop += 14; else if (e.clientY < wr.top + 90) g.w.scrollTop -= 14;
+    g.el.style.transform = `translate(${dx}px,${e.clientY - g.y + g.w.scrollTop - g.st}px)`;
+    const col = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.classList && x.classList.contains('ag-col') && x.dataset.prof);
+    const a = agendaAtual.find((x) => x.id === g.id);
+    if (!col || !a) { g.alvo = null; return; }
+    const r = col.getBoundingClientRect();
+    const dur = Math.round((new Date(a.fim) - new Date(a.inicio)) / 60000);
+    const m = Math.max(gradeIni, Math.min(gradeFim - 15, Math.round(((e.clientY - g.oy - r.top) / PX + gradeIni) / 15) * 15));
+    g.alvo = { prof: col.dataset.prof, min: m };
+    const h = g.el.querySelector('.h'); if (h) h.textContent = `${U.toHHMM(m)} – ${U.toHHMM(m + dur)} · ${nomeProf(col.dataset.prof)}`;
+  });
+  document.addEventListener('pointerup', async () => {
+    const g = arrasto; if (!g) return; arrasto = null;
+    if (!g.mv) return;                                   // foi um clique: abre os detalhes
+    arrastou = true; setTimeout(() => { arrastou = false; }, 400);
+    const a = agendaAtual.find((x) => x.id === g.id);
+    if (!a || !g.alvo || (g.alvo.prof === a.profissional_id && g.alvo.min === minNoDia(a.inicio))) return abaAgenda();
+    g.el.style.opacity = '.6';
+    const { error } = await sb.rpc('remarcar_agendamento', { p_id: a.id, p_profissional: g.alvo.prof, p_inicio: localParaISO(S.dia, U.toHHMM(g.alvo.min), fuso()) });
+    if (error) {
+      const m = error.message || '';
+      toast(/remarcar_agendamento/.test(m) && /Could not find|does not exist|schema cache/i.test(m) ? 'Falta rodar a atualização do banco (arquivo atualizacao-v8.sql) no Supabase. Veja o README.' : msgErro(error), 'erro');
+      return abaAgenda();
+    }
+    novoId = a.id;
+    toast(`${a.cliente_nome.split(' ')[0]} remarcado para ${U.toHHMM(g.alvo.min)} com ${nomeProf(g.alvo.prof)}.`);
+    abaAgenda();
+  });
+  document.addEventListener('pointercancel', () => { if (arrasto) { arrasto = null; abaAgenda(); } });
+
   /* Concluir: valor realmente cobrado (com desconto ou acréscimo) e forma de pagamento */
   function concluir(id) {
     const a = agendaAtual.find((x) => x.id === id);
@@ -844,7 +1014,7 @@
     });
   }
 
-  function novoAgendamento() {
+  function novoAgendamento(pre = {}) {
     const profs = S.papel === 'prof' ? S.profs.filter((p) => p.id === S.meuProf) : S.profs.filter((p) => p.ativo);
     if (!profs.length || !S.servicos.filter((s) => s.ativo).length) return toast('Cadastre pelo menos um serviço e um profissional ativos.', 'erro');
     modal({
@@ -853,10 +1023,10 @@
         <div class="grid sm:grid-cols-2 gap-4">
           <label class="label">Cliente<input name="nome" class="input" required maxlength="80"></label>
           <label class="label">WhatsApp<input name="fone" class="input" inputmode="tel" required data-mascara="fone"></label>
-          <label class="label">Data<input name="data" type="date" class="input" required value="${S.dia}"></label>
-          <label class="label">Hora<input name="hora" type="time" class="input" required step="300"></label>
+          <label class="label">Data<input name="data" type="date" class="input" required value="${pre.data || S.dia}"></label>
+          <label class="label">Hora<input name="hora" type="time" class="input" required step="300" value="${pre.hora || ''}"></label>
         </div>
-        <label class="label">Profissional<select name="prof" class="input" ${profs.length === 1 ? 'disabled' : ''}>${profs.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></label>
+        <label class="label">Profissional<select name="prof" class="input" ${profs.length === 1 ? 'disabled' : ''}>${profs.map((p) => `<option value="${p.id}" ${p.id === pre.prof ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
         <fieldset class="grid gap-2"><legend class="text-sm font-medium mb-1">Serviços</legend>
           ${S.servicos.filter((s) => s.ativo).map((s) => `<label class="flex items-center gap-3 rounded-xl border border-line px-3 py-2 text-sm"><input type="checkbox" name="serv" value="${s.id}" class="w-4 h-4"><span class="flex-1">${esc(s.nome)}</span><span class="text-muted">${fmtDur(s.duracao_min)} · ${brl(s.preco)}</span></label>`).join('')}
         </fieldset>
@@ -867,12 +1037,12 @@
         if (soDigitos(f.fone.value).length < 10) throw new Error('Informe o WhatsApp com DDD.');
         if (!f.data.value || !f.hora.value) throw new Error('Informe data e hora.');
         if (!ids.length) throw new Error('Escolha pelo menos um serviço.');
-        const { error } = await sb.rpc('agendar_pelo_painel', {
+        const { data: idNovo, error } = await sb.rpc('agendar_pelo_painel', {
           p_profissional: f.prof.value, p_servicos: ids, p_inicio: localParaISO(f.data.value, f.hora.value, fuso()),
           p_nome: f.nome.value.trim(), p_whatsapp: f.fone.value, p_obs: f.obs.value.trim()
         });
         if (error) throw error;
-        S.dia = f.data.value; toast('Agendamento criado.'); abrirAba(S.aba === 'inicio' ? 'inicio' : 'agenda');
+        S.dia = f.data.value; novoId = idNovo; toast('Agendamento criado.'); abrirAba(S.aba === 'inicio' ? 'inicio' : 'agenda');
       }
     });
   }
@@ -1299,19 +1469,19 @@
         </div>`).join('') : vazio('Nenhum bloqueio programado.')}</div>`;
     icons();
   }
-  function novaFolga() {
-    const hoje = isoDate(new Date());
+  function novaFolga(pre = {}) {
+    const hoje = pre.data || isoDate(new Date()), soHoras = !!pre.hora;
     modal({
       titulo: 'Bloquear período',
       corpo: `
-        <label class="label">Quem<select name="prof" class="input"><option value="">Todos (o negócio fecha)</option>${S.profs.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></label>
+        <label class="label">Quem<select name="prof" class="input"><option value="">Todos (o negócio fecha)</option>${S.profs.map((p) => `<option value="${p.id}" ${p.id === pre.prof ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
         <label class="label">Motivo<input name="motivo" class="input" maxlength="60" placeholder="Ex.: Feriado, férias, curso"></label>
-        <label class="flex items-center gap-3 text-sm font-medium"><input type="checkbox" name="inteiro" class="w-5 h-5" checked data-alterna-horas>Dias inteiros</label>
+        <label class="flex items-center gap-3 text-sm font-medium"><input type="checkbox" name="inteiro" class="w-5 h-5" ${soHoras ? '' : 'checked'} data-alterna-horas>Dias inteiros</label>
         <div class="grid grid-cols-2 gap-4">
           <label class="label">De<input name="d1" type="date" class="input" value="${hoje}" required></label>
-          <label class="label hidden" data-hora>Hora<input name="h1" type="time" class="input" value="12:00"></label>
+          <label class="label ${soHoras ? '' : 'hidden'}" data-hora>Hora<input name="h1" type="time" class="input" value="${pre.hora || '12:00'}"></label>
           <label class="label">Até<input name="d2" type="date" class="input" value="${hoje}" required></label>
-          <label class="label hidden" data-hora>Hora<input name="h2" type="time" class="input" value="14:00"></label>
+          <label class="label ${soHoras ? '' : 'hidden'}" data-hora>Hora<input name="h2" type="time" class="input" value="${pre.ate || '14:00'}"></label>
         </div>`,
       ok: 'Bloquear',
       async aoSalvar(f) {
@@ -1321,7 +1491,7 @@
         if (new Date(fim) <= new Date(inicio)) throw new Error('O fim precisa ser depois do início.');
         const { error } = await sb.from('bloqueios').insert({ negocio_id: S.neg.id, profissional_id: f.prof.value || null, inicio, fim, motivo: f.motivo.value.trim() });
         if (error) throw error;
-        toast('Período bloqueado.'); abaFolgas();
+        toast('Período bloqueado.'); if (S.aba === 'agenda') abaAgenda(); else abaFolgas();
       }
     });
   }
@@ -1537,12 +1707,27 @@
     const b = e.target.closest('[data-acao]');
     if (!b || b.closest('#f-horarios')) return;
     const d = b.dataset;
+    if ((d.acao === 'concluir' || d.acao === 'status') && b.closest('#modal') && $('#modal').open) $('#modal').close();
     switch (d.acao) {
       case 'sair': if ($('#mais').open) $('#mais').close(); await sb.auth.signOut(); Object.assign(S, { neg: null, papel: 'dono', meuProf: null, aba: 'agenda', filtroProf: '' }); telaAuth('entrar'); break;
       case 'dia': S.dia = isoDate(new Date(parseISO(S.dia).getTime() + Number(d.d) * 86400000 + 43200000)); abaAgenda(); break;
       case 'hoje': S.dia = isoDate(new Date()); abaAgenda(); break;
       case 'atualizar': abaAgenda(); break;
       case 'filtro-prof': S.filtroProf = d.id; abaAgenda(); break;
+      case 'visao': S.visao = d.v === 'lista' ? 'lista' : 'grade'; U.lsSet('visaoAgenda', S.visao); abaAgenda(); break;
+      case 'grade-prof': S.gradeProf = d.id; abaAgenda(); break;
+      case 'ver-ag': if (!arrastou) verAgendamento(d.id); break;
+      case 'bloq-ver': verBloqueio(d.id); break;
+      case 'grade-novo': {
+        if (e.target !== b || arrastou) break;
+        const r = b.getBoundingClientRect();
+        const m = Math.min(1425, Math.floor(((e.clientY - r.top) / PX + gradeIni) / 15) * 15);
+        novoAgendamento({ prof: d.prof, hora: U.toHHMM(m) }); break;
+      }
+      case 'grade-bloq': {
+        const agora = S.dia === dataNoFuso(new Date(), fuso()) ? Math.min(1380, Math.ceil(U.toMin(horaNoFuso(new Date(), fuso())) / 15) * 15) : 720;
+        novaFolga({ prof: S.filtroProf || (estreito() ? S.gradeProf : ''), data: S.dia, hora: U.toHHMM(agora), ate: U.toHHMM(Math.min(1439, agora + 60)) }); break;
+      }
       case 'novo-agendamento': novoAgendamento(); break;
       case 'status': {
         if (d.s === 'cancelado' && !confirma('Cancelar este agendamento? O horário volta a ficar livre.')) return;

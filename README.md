@@ -19,6 +19,26 @@ Sistema completo para salões, barbearias, esmalterias e clínicas de estética,
 
 ---
 
+## Novidades da versão 8: agenda em grade (uma coluna por profissional)
+
+- **Agenda → Grade** (botão Grade / Lista no topo da agenda; a escolha fica salva no aparelho):
+  - uma coluna por profissional com as iniciais em destaque, horários na lateral e linha vermelha marcando o **agora**;
+  - cards coloridos por serviço, com etiqueta **Pago**, **Faltou** ou **Online**;
+  - fora do horário de funcionamento fica sombreado; **folgas e bloqueios** aparecem listrados na coluna (clique para liberar);
+  - **clique num espaço vazio** para marcar um encaixe já com profissional e hora preenchidos;
+  - **arraste um card** para outro horário ou para a coluna de outro profissional (só o dono, só agendamentos confirmados). O banco confere conflito e folga antes de mudar, e a comissão é recalculada se mudar de profissional;
+  - clique no card para ver os detalhes e as ações de sempre (lembrete no WhatsApp, concluir e receber, faltou, cancelar);
+  - botão **Bloquear horário** já com o dia e a hora preenchidos;
+  - no celular aparece um profissional por vez: troque tocando na foto/iniciais.
+- A visão **Lista** continua igual à de antes.
+- Arquivos novos: `agenda-grade.css` e `atualizacao-v8.sql`. Alterados: `painel.js` e `painel.html`.
+
+### Ativar a versão 8 (uma vez)
+
+Supabase → **SQL Editor** → **New query** → cole todo o `atualizacao-v8.sql` → **Run**. Sem isso, a grade funciona, mas arrastar para remarcar mostra o aviso "Falta rodar a atualização do banco".
+
+---
+
 ## Novidades da versão 7: visual novo e domínio próprio
 
 - **Página inicial nova** (`index.html`) com o visual do site que você montou na Vercel: fundo escuro, verde-limão, fotos dos nichos, planos Solo / Equipe / Completo.
