@@ -46,6 +46,44 @@ Supabase → **SQL Editor** → **New query** → cole todo o `atualizacao-v8.sq
 
 ---
 
+## Novidades da versão 9: cartão fidelidade e clube (plano mensal)
+
+Nova aba **Fidelidade e clube** no painel (em Cadastros):
+
+- **Cartão fidelidade:** o dono escolhe quantas visitas valem um prêmio (ex.: a cada 10, ganha 1 corte grátis). A contagem é automática pelo WhatsApp do cliente, a cada atendimento concluído e pago. Para usar o prêmio, conclua o atendimento com a forma **Prêmio fidelidade** (valor R$ 0). Em **Clientes** aparece "Fidelidade 7/10" ou "Prêmio disponível", com botão para avisar o cliente pelo WhatsApp.
+- **Clube (planos mensais):** o dono cria planos e define os **benefícios por serviço**: quantidade por mês (ex.: 4 cortes + 4 barbas) ou ilimitado (deixe a quantidade vazia).
+  - Cadastre os **assinantes** (com o mesmo WhatsApp que eles usam para agendar) e marque **Recebi** quando receber a mensalidade (Pix, dinheiro…). Atrasados aparecem em vermelho, com botão **Cobrar** no WhatsApp.
+  - Ao concluir o atendimento de um assinante, escolha **Plano mensal (clube)**: o sistema confere se o serviço está no plano e se ainda tem saldo no mês.
+  - Opção de **pagar comissão** ao profissional nos atendimentos do plano e do prêmio (sobre o valor de tabela).
+- Na **página do cliente** aparece a seção "Vantagens para quem volta", com o cartão fidelidade e os planos, cada um com o botão **Quero assinar** (abre o WhatsApp do negócio).
+- O pagamento da mensalidade é combinado direto com o cliente (Pix/dinheiro). Não há cobrança automática no cartão.
+
+### Ativar a versão 9 (uma vez)
+
+Supabase → **SQL Editor** → **New query** → cole todo o **`atualizacao-v9.sql`** → **Run**. Precisa ter rodado a v8 antes. Arquivos alterados: `painel.js`, `agendar.html`, `agendar.js`, `dados-de-teste.sql`.
+
+---
+
+## Contas de teste (para mostrar nas visitas)
+
+Cada conta precisa de um e-mail diferente, mas **não precisa criar e-mails novos**: use o "+" do Gmail. Tudo chega na sua caixa de entrada, e para o sistema são contas diferentes:
+
+| Negócio de teste | E-mail do dono | Endereço sugerido |
+|---|---|---|
+| Barbearia | `seuemail+barbearia@gmail.com` | `barbearia-teste` |
+| Esmalteria | `seuemail+esmalteria@gmail.com` | `esmalteria-teste` |
+| Salão de beleza | `seuemail+salao@gmail.com` | `salao-teste` |
+
+1. Em `/admin.html` → **Liberar acesso**: coloque o e-mail com "+", o nicho e o plano **Equipe**. Copie o link gerado.
+2. Abra o link numa **janela anônima** (para não misturar com o seu login de administrador), crie a conta com o mesmo e-mail e monte o negócio com o endereço sugerido. Ele já vem com serviços, equipe e horários do nicho.
+3. Repita para os outros dois.
+4. Supabase → SQL Editor → cole o **`dados-de-teste.sql`** (confira os 3 endereços no começo) → **Run**. Cada negócio ganha 3 profissionais, comissões e umas 3 semanas de agenda.
+5. Opcional, para mostrar o **login do profissional**: no painel de teste, **Equipe → convidar**, e crie a conta com outro "+" (ex.: `seuemail+rafael@gmail.com`).
+
+Para limpar os agendamentos de teste, use o bloco do fim do `dados-de-teste.sql`.
+
+---
+
 ## Novidades da versão 7: visual novo e domínio próprio
 
 - **Página inicial nova** (`index.html`) com o visual do site que você montou na Vercel: fundo escuro, verde-limão, fotos dos nichos, planos Solo / Equipe / Completo.

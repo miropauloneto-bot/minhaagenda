@@ -362,7 +362,7 @@
     ];
     return [
       ['Principal', [['inicio', 'Início', 'layout-dashboard'], ['agenda', 'Agenda', 'calendar-days'], ['clientes', 'Clientes', 'contact'], ['financeiro', 'Financeiro', 'wallet']]],
-      ['Cadastros', [['servicos', 'Serviços', 'scissors'], ['equipe', 'Equipe', 'users'], ...(temEquipe() ? [['comissoes', 'Comissões', 'percent']] : []), ['horarios', 'Horários', 'clock'], ['folgas', 'Folgas', 'calendar-off']]],
+      ['Cadastros', [['servicos', 'Serviços', 'scissors'], ['equipe', 'Equipe', 'users'], ...(temEquipe() ? [['comissoes', 'Comissões', 'percent']] : []), ['clube', 'Fidelidade e clube', 'ticket'], ['horarios', 'Horários', 'clock'], ['folgas', 'Folgas', 'calendar-off']]],
       ['Sua página', [['portfolio', 'Portfólio', 'image'], ['depoimentos', 'Depoimentos', 'message-square-quote'], ['negocio', 'Meu negócio', 'store'], ['divulgar', 'Divulgar', 'share-2']]]
     ];
   }
@@ -398,7 +398,7 @@
     if ($('#mais').open) $('#mais').close();
     window.scrollTo({ top: 0 });
     if (pedido()) setTimeout(() => vigiarPedidos(), 0);
-    ({ inicio: () => (pedido() ? abaInicioLoja() : abaInicio()), pedidos: abaPedidos, agenda: abaAgenda, clientes: abaClientes, financeiro: abaFinanceiro, servicos: () => abaCrud(pedido() ? CRUD.produtos() : CRUD.servicos), equipe: () => abaCrud(CRUD.equipe), comissoes: abaComissoes, horarios: abaHorarios, folgas: abaFolgas, portfolio: abaPortfolio, depoimentos: () => abaCrud(CRUD.depoimentos), negocio: abaNegocio, divulgar: abaDivulgar })[id]();
+    ({ inicio: () => (pedido() ? abaInicioLoja() : abaInicio()), pedidos: abaPedidos, agenda: abaAgenda, clientes: abaClientes, financeiro: abaFinanceiro, servicos: () => abaCrud(pedido() ? CRUD.produtos() : CRUD.servicos), equipe: () => abaCrud(CRUD.equipe), comissoes: abaComissoes, clube: abaClube, horarios: abaHorarios, folgas: abaFolgas, portfolio: abaPortfolio, depoimentos: () => abaCrud(CRUD.depoimentos), negocio: abaNegocio, divulgar: abaDivulgar })[id]();
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-aba]'); if (b) abrirAba(b.dataset.aba); });
 
@@ -704,15 +704,19 @@
     if (S.aba !== 'clientes') return;
     if (error) { $('#conteudo').innerHTML = cabecalho('Clientes', '') + vazio(esc(msgErro(error))); return; }
     const diasDesde = (ts) => (ts ? Math.floor((Date.now() - new Date(ts).getTime()) / 86400000) : null);
-    const lista = data.filter((c) => S.filtroCli === 'todos' || (S.filtroCli === 'sumidos' && !c.proxima && diasDesde(c.ultima) >= 45) || (S.filtroCli === 'fieis' && c.visitas >= 4) || (S.filtroCli === 'faltas' && c.faltas > 0));
-    const FILTROS = [['todos', 'Todos'], ['sumidos', 'Sumidos há 45+ dias'], ['fieis', 'Fiéis (4+ visitas)'], ['faltas', 'Com faltas']];
+    const meta = Number(S.neg.fid_meta) || 10, fidOn = !!S.neg.fid_ativo;
+    const selos = (c) => Math.max(0, (c.pagas ?? c.visitas) - meta * (c.resgates || 0)), premio = (c) => fidOn && selos(c) >= meta;
+    const lista = data.filter((c) => S.filtroCli === 'todos' || (S.filtroCli === 'sumidos' && !c.proxima && diasDesde(c.ultima) >= 45) || (S.filtroCli === 'fieis' && c.visitas >= 4) || (S.filtroCli === 'faltas' && c.faltas > 0) || (S.filtroCli === 'premio' && premio(c)) || (S.filtroCli === 'clube' && c.plano));
+    const FILTROS = [['todos', 'Todos'], ...(fidOn ? [['premio', 'Com prêmio fidelidade']] : []), ['clube', 'Assinantes do clube'], ['sumidos', 'Sumidos há 45+ dias'], ['fieis', 'Fiéis (4+ visitas)'], ['faltas', 'Com faltas']];
     $('#conteudo').innerHTML = cabecalho(S.papel === 'prof' ? 'Meus clientes' : 'Clientes', 'Montado automaticamente a partir dos agendamentos. Ninguém precisa cadastrar nada.') + `
       <form data-slot="busca-cli" class="relative"><i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted"></i><input name="q" type="search" class="input !pl-12" placeholder="Buscar por nome ou WhatsApp" value="${esc(S.buscaCli || '')}" aria-label="Buscar cliente"></form>
       <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar">${FILTROS.map(([k, t]) => `<button type="button" data-acao="filtro-cli" data-f="${k}" class="chip ${S.filtroCli === k ? 'chip-on' : ''}">${t}</button>`).join('')}</div>
       <p class="mt-4 text-sm text-muted">${lista.length} cliente(s)</p>
       <div class="mt-2 grid gap-2">${lista.length ? lista.map((c) => {
         const d = diasDesde(c.ultima), primeiro = c.nome.split(' ')[0];
-        const msg = d >= 45 && !c.proxima
+        const msg = premio(c)
+          ? `Oi, ${primeiro}! Você completou o cartão fidelidade do ${S.neg.nome} e ganhou: ${S.neg.fid_premio || 'uma cortesia'}. É só agendar quando quiser: ${linkPublico()}`
+          : d >= 45 && !c.proxima
           ? `Oi, ${primeiro}! Faz um tempinho que você não aparece no ${S.neg.nome} e sentimos sua falta. Que tal marcar um horário? É só escolher aqui: ${linkPublico()}`
           : `Oi, ${primeiro}! Aqui é do ${S.neg.nome}.`;
         return `
@@ -721,9 +725,10 @@
           <div class="min-w-[10rem] flex-1">
             <p class="font-semibold">${esc(c.nome)}</p>
             <p class="text-xs text-muted">${c.visitas} visita(s) · ${reais(c.total)}${c.faltas ? ` · <span class="text-warn">${c.faltas} falta(s)</span>` : ''}</p>
+            ${c.plano || fidOn ? `<p class="mt-1 flex flex-wrap gap-1.5 text-xs">${c.plano ? `<span class="badge bg-brand/10 text-brand">Clube: ${esc(c.plano)}</span>` : ''}${fidOn ? (premio(c) ? '<span class="badge bg-ok/15 text-ok">Prêmio fidelidade disponível</span>' : `<span class="badge bg-sunken text-muted">Fidelidade ${selos(c)}/${meta}</span>`) : ''}</p>` : ''}
             <p class="text-xs text-muted">${c.proxima ? `Próxima: ${new Date(c.proxima).toLocaleDateString('pt-BR', { timeZone: fuso(), day: '2-digit', month: '2-digit' })}` : c.ultima ? `Última visita há ${d} dia(s)` : 'Ainda não veio'}</p>
           </div>
-          <a href="${waLink(c.whatsapp, msg)}" target="_blank" rel="noopener" class="btn btn-sm ${d >= 45 && !c.proxima ? 'btn-wa' : 'btn-ghost'}"><i data-lucide="message-circle" class="h-4 w-4"></i>${d >= 45 && !c.proxima ? 'Chamar de volta' : 'WhatsApp'}</a>
+          <a href="${waLink(c.whatsapp, msg)}" target="_blank" rel="noopener" class="btn btn-sm ${premio(c) || (d >= 45 && !c.proxima) ? 'btn-wa' : 'btn-ghost'}"><i data-lucide="message-circle" class="h-4 w-4"></i>${premio(c) ? 'Avisar do prêmio' : d >= 45 && !c.proxima ? 'Chamar de volta' : 'WhatsApp'}</a>
         </div>`;
       }).join('') : vazio(S.buscaCli ? 'Ninguém encontrado com essa busca.' : 'Os clientes aparecem aqui assim que fizerem o primeiro agendamento.')}</div>`;
     icons();
@@ -739,6 +744,216 @@
   const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   /* =================================================================
+     FIDELIDADE E CLUBE (versão 9)
+     Cartão fidelidade: a cada N visitas pagas, 1 prêmio.
+     Clube: planos mensais com benefícios por serviço (ex.: 4 cortes + 4 barbas, ou corte ilimitado).
+     ================================================================= */
+  let clubeAtual = { planos: [], resumo: null };
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  /* "4 Corte · Barba ilimitada"  ou, com uso: "Corte 1 de 4 · Barba ilimitada (2 usos)" */
+  function textoBeneficios(lista, comUso) {
+    if (!lista || !lista.length) return 'nenhum serviço';
+    return lista.map((b) => {
+      const nome = esc(b.nome || S.servicos.find((x) => x.id === b.servico_id)?.nome || 'Serviço');
+      if (!comUso) return b.qtd == null ? `${nome} ilimitado` : `${b.qtd}× ${nome}`;
+      return b.qtd == null ? `${nome} ilimitado (${b.usados} uso${b.usados === 1 ? '' : 's'})` : `${nome} ${b.usados} de ${b.qtd}`;
+    }).join(' · ');
+  }
+  const faltaV9 = (err) => /clube_|info_cliente|fid_|does not exist|schema cache|Could not find/i.test(err?.message || '');
+
+  async function abaClube() {
+    const [rp, rr] = await Promise.all([
+      sb.from('clube_planos').select('*').eq('negocio_id', S.neg.id).order('ordem').order('nome'),
+      sb.rpc('clube_resumo')
+    ]);
+    if (S.aba !== 'clube') return;
+    const err = rp.error || rr.error;
+    if (err) {
+      $('#conteudo').innerHTML = cabecalho('Fidelidade e clube', '') + vazio(faltaV9(err)
+        ? 'Falta ativar esta parte: rode o arquivo <b>atualizacao-v9.sql</b> no Supabase (SQL Editor → New query → colar → Run) e atualize a página.'
+        : esc(msgErro(err)));
+      return;
+    }
+    clubeAtual = { planos: rp.data, resumo: rr.data };
+    const R = rr.data, n = S.neg, meta = Number(n.fid_meta) || 10;
+    const hoje = Number(String(R.hoje).slice(8, 10)), mes = MESES[Number(String(R.ref).slice(5, 7)) - 1];
+    const ativos = R.assinantes.filter((x) => x.status === 'ativo');
+    const situacao = (x) => x.status !== 'ativo' ? 'pausado' : x.pago_valor != null ? 'pago' : hoje > x.dia_vencimento ? 'atrasado' : 'aberto';
+    const atrasados = ativos.filter((x) => situacao(x) === 'atrasado');
+    const previsto = ativos.reduce((t, x) => t + Number(x.preco), 0);
+    const SIT = { pago: ['Pago', 'bg-ok/15 text-ok'], aberto: ['A vencer', 'bg-sunken text-muted'], atrasado: ['Atrasado', 'bg-bad/10 text-bad'], pausado: ['Pausado', 'bg-warn/15 text-warn'] };
+    const selo = (on) => `<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-brand bg-brand text-brand-contrast' : 'border-line'}">${on ? '<i data-lucide="check" class="h-4 w-4"></i>' : ''}</span>`;
+
+    $('#conteudo').innerHTML = cabecalho('Fidelidade e clube', 'Cartão fidelidade e planos mensais. Os dois aparecem na sua página para os clientes.') + `
+      <section class="card p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div><h2 class="font-display text-xl font-bold">Cartão fidelidade</h2>
+          <p class="text-sm text-muted mt-1 max-w-xl">A cada ${meta} visitas pagas o cliente ganha o prêmio. O sistema conta sozinho pelos atendimentos concluídos. Para usar o prêmio, conclua o atendimento com <b>Prêmio fidelidade</b>.</p></div>
+          <div class="flex flex-wrap gap-1.5" aria-hidden="true">${Array.from({ length: Math.min(meta, 12) }, (_, i) => selo(i < Math.min(meta, 12) - 1)).join('')}</div>
+        </div>
+        <form data-slot="form-fid" class="mt-4 grid gap-4 md:grid-cols-[auto_8rem_1fr] md:items-end">
+          <label class="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" name="ativo" class="w-5 h-5 accent-[rgb(var(--c-brand))]" ${n.fid_ativo ? 'checked' : ''}>Ativar cartão fidelidade</label>
+          <label class="label">Visitas<input name="meta" type="number" min="2" max="50" class="input" value="${meta}"></label>
+          <label class="label">Prêmio<input name="premio" class="input" maxlength="80" placeholder="Ex.: 1 corte grátis" value="${esc(n.fid_premio || '')}"></label>
+          <label class="flex items-start gap-3 text-sm md:col-span-3"><input type="checkbox" name="cortesia" class="mt-0.5 w-5 h-5 accent-[rgb(var(--c-brand))]" ${n.comissao_cortesia !== false ? 'checked' : ''}><span>Pagar comissão ao profissional nos atendimentos do <b>plano</b> e do <b>prêmio</b> (sobre o valor de tabela do serviço)</span></label>
+          <div class="md:col-span-3"><button class="btn btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Salvar fidelidade</button></div>
+        </form>
+      </section>
+
+      <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        ${[[ativos.length, 'assinantes ativos'], [reais(previsto), 'por mês, se todos pagarem'], [reais(R.recebido_mes), `recebido em ${mes}`], [atrasados.length, 'mensalidades atrasadas']].map(([v, t], i) => `
+          <div class="card p-4"><p class="font-display text-2xl font-bold ${i === 3 && atrasados.length ? 'text-bad' : ''}">${v}</p><p class="text-xs text-muted">${t}</p></div>`).join('')}
+      </div>
+
+      <section class="mt-6">
+        <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="font-display text-xl font-bold">Planos do clube</h2><p class="text-sm text-muted">Você escolhe quantos de cada serviço o cliente tem por mês, ou deixa ilimitado.</p></div>
+          <button type="button" data-acao="clube-plano" class="btn btn-primary btn-sm"><i data-lucide="plus" class="h-4 w-4"></i>Novo plano</button></div>
+        <div class="mt-3 grid gap-3 md:grid-cols-2">${rp.data.length ? rp.data.map((p) => `
+          <div class="card p-4 ${p.ativo ? '' : 'opacity-60'}">
+            <div class="flex items-start justify-between gap-3">
+              <div><p class="font-bold">${esc(p.nome)}${p.ativo ? '' : ' <span class="badge bg-sunken text-muted">oculto</span>'}</p><p class="font-display text-2xl font-bold text-brand">${reais(p.preco)}<span class="text-sm font-normal text-muted">/mês</span></p></div>
+              <div class="flex gap-1"><button type="button" data-acao="clube-plano" data-id="${p.id}" class="btn btn-ghost btn-sm" aria-label="Editar plano"><i data-lucide="pencil" class="h-4 w-4"></i></button><button type="button" data-acao="clube-plano-apagar" data-id="${p.id}" class="btn btn-ghost btn-sm" aria-label="Apagar plano"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+            </div>
+            <p class="mt-2 text-sm">${textoBeneficios(p.beneficios, false)}</p>
+            ${p.descricao ? `<p class="mt-1 text-xs text-muted">${esc(p.descricao)}</p>` : ''}
+            <p class="mt-2 text-xs text-muted">${R.assinantes.filter((x) => x.plano_id === p.id && x.status === 'ativo').length} assinante(s)</p>
+          </div>`).join('') : `<div class="md:col-span-2">${vazio('Crie um plano, por exemplo: <b>Corte ilimitado</b> ou <b>4 cortes + 4 barbas</b>.')}</div>`}</div>
+      </section>
+
+      <section class="mt-8">
+        <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="font-display text-xl font-bold">Assinantes</h2><p class="text-sm text-muted">Mensalidades de ${mes}. Marque como pago quando receber o Pix ou o dinheiro.</p></div>
+          <button type="button" data-acao="clube-assinante" class="btn btn-primary btn-sm" ${rp.data.length ? '' : 'disabled'}><i data-lucide="plus" class="h-4 w-4"></i>Novo assinante</button></div>
+        <div class="mt-3 grid gap-2">${R.assinantes.length ? R.assinantes.map((x) => {
+          const st = situacao(x), primeiro = x.cliente_nome.split(' ')[0];
+          const cobranca = `Oi, ${primeiro}! Passando para lembrar da mensalidade de ${mes} do plano ${x.plano} no ${n.nome}: ${reais(x.preco)}${st === 'atrasado' ? ` (venceu dia ${x.dia_vencimento})` : `, vence dia ${x.dia_vencimento}`}. Obrigado!`;
+          return `
+          <div class="card flex flex-wrap items-center gap-3 p-4">
+            <div class="min-w-[12rem] flex-1">
+              <p class="font-semibold">${esc(x.cliente_nome)} <span class="badge ${SIT[st][1]}">${SIT[st][0]}</span></p>
+              <p class="text-xs text-muted">${esc(x.plano)} · ${reais(x.preco)}/mês · vence dia ${x.dia_vencimento}${x.pago_valor != null ? ` · pago ${reais(x.pago_valor)} (${FORMAS[x.pago_forma] || x.pago_forma})` : ''}</p>
+              <p class="mt-1 text-xs">Este mês: ${textoBeneficios(x.beneficios, true)}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${x.status === 'ativo' && x.pago_valor == null ? `<button type="button" data-acao="clube-pagar" data-id="${x.id}" class="btn btn-primary btn-sm"><i data-lucide="check" class="h-4 w-4"></i>Recebi</button>
+              <a href="${waLink(x.cliente_whatsapp, cobranca)}" target="_blank" rel="noopener" class="btn btn-sm ${st === 'atrasado' ? 'btn-wa' : 'btn-ghost'}"><i data-lucide="message-circle" class="h-4 w-4"></i>Cobrar</a>` : ''}
+              ${x.pago_valor != null ? `<button type="button" data-acao="clube-despagar" data-id="${x.id}" class="btn btn-ghost btn-sm"><i data-lucide="rotate-ccw" class="h-4 w-4"></i>Desfazer</button>` : ''}
+              <button type="button" data-acao="clube-assinante" data-id="${x.id}" class="btn btn-ghost btn-sm" aria-label="Editar assinante"><i data-lucide="pencil" class="h-4 w-4"></i></button>
+            </div>
+          </div>`;
+        }).join('') : vazio('Nenhum assinante ainda. Quando um cliente fechar um plano, cadastre aqui.')}</div>
+      </section>`;
+    icons();
+    $('[data-slot="form-fid"]').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, v = { fid_ativo: f.ativo.checked, fid_meta: Math.max(2, Math.min(50, Number(f.meta.value) || 10)), fid_premio: f.premio.value.trim().slice(0, 80), comissao_cortesia: f.cortesia.checked };
+      if (v.fid_ativo && !v.fid_premio) return toast('Escreva qual é o prêmio. Ex.: 1 corte grátis.', 'erro');
+      const { error } = await sb.from('negocios').update(v).eq('id', S.neg.id);
+      if (error) return toast(faltaV9(error) ? 'Rode o atualizacao-v9.sql no Supabase primeiro.' : msgErro(error), 'erro');
+      Object.assign(S.neg, v); toast('Fidelidade salva.'); abaClube();
+    };
+  }
+
+  function editarPlano(id) {
+    const p = clubeAtual.planos.find((x) => x.id === id) || { nome: '', preco: '', descricao: '', beneficios: [], ativo: true };
+    const servs = S.servicos.filter((x) => x.ativo || p.beneficios.some((b) => b.servico_id === x.id));
+    if (!servs.length) return toast('Cadastre seus serviços antes de criar um plano.', 'erro');
+    const atual = (sid) => p.beneficios.find((b) => b.servico_id === sid);
+    modal({
+      titulo: id ? 'Editar plano' : 'Novo plano',
+      corpo: `
+        <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
+          <label class="label">Nome do plano<input name="nome" class="input" required minlength="2" maxlength="60" placeholder="Ex.: Corte ilimitado" value="${esc(p.nome)}"></label>
+          <label class="label">Preço por mês (R$)<input name="preco" type="number" min="0" step="0.01" class="input" required value="${esc(p.preco)}"></label>
+        </div>
+        <fieldset class="grid gap-2"><legend class="text-sm font-medium mb-1">Benefícios por mês</legend>
+          <p class="text-xs text-muted -mt-1 mb-1">Marque os serviços do plano. Deixe a quantidade vazia para <b>ilimitado</b>.</p>
+          ${servs.map((x) => { const b = atual(x.id); return `
+          <div class="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
+            <label class="flex flex-1 items-center gap-3 text-sm"><input type="checkbox" name="sv" value="${x.id}" class="w-5 h-5 accent-[rgb(var(--c-brand))]" ${b ? 'checked' : ''}>${esc(x.nome)} <span class="text-xs text-muted">${reais(x.preco)}</span></label>
+            <input type="number" name="qtd-${x.id}" min="1" max="100" class="input !w-24 !py-2" placeholder="ilimitado" aria-label="Quantidade de ${esc(x.nome)} por mês" value="${b && b.qtd != null ? b.qtd : ''}">
+          </div>`; }).join('')}
+        </fieldset>
+        <label class="label">Descrição (opcional)<input name="descricao" class="input" maxlength="240" placeholder="Ex.: Use quando quiser, sem pagar a cada visita." value="${esc(p.descricao)}"></label>
+        <label class="flex items-center gap-3 text-sm font-medium"><input type="checkbox" name="ativo" class="w-5 h-5 accent-[rgb(var(--c-brand))]" ${p.ativo ? 'checked' : ''}>Mostrar na minha página</label>`,
+      async aoSalvar(f) {
+        const beneficios = [...f.querySelectorAll('input[name="sv"]:checked')].map((c) => {
+          const q = f[`qtd-${c.value}`].value.trim();
+          return { servico_id: c.value, qtd: q === '' ? null : Math.max(1, Math.min(100, Math.round(Number(q)))) };
+        });
+        if (!beneficios.length) throw new Error('Marque pelo menos um serviço do plano.');
+        const v = { nome: f.nome.value.trim(), preco: Number(f.preco.value), descricao: f.descricao.value.trim(), beneficios, ativo: f.ativo.checked };
+        const r = id ? await sb.from('clube_planos').update(v).eq('id', id) : await sb.from('clube_planos').insert({ ...v, negocio_id: S.neg.id, ordem: clubeAtual.planos.length });
+        if (r.error) throw r.error;
+        toast('Plano salvo.'); abaClube();
+      }
+    });
+  }
+
+  async function apagarPlano(id) {
+    const p = clubeAtual.planos.find((x) => x.id === id); if (!p) return;
+    if (!confirm(`Apagar o plano "${p.nome}"?`)) return;
+    const { error } = await sb.from('clube_planos').delete().eq('id', id);
+    if (error) return toast(error.code === '23503' ? 'Esse plano tem assinantes. Edite e desmarque "Mostrar na minha página" para escondê-lo.' : msgErro(error), 'erro');
+    toast('Plano apagado.'); abaClube();
+  }
+
+  function editarAssinante(id) {
+    const x = clubeAtual.resumo.assinantes.find((a) => a.id === id) || { cliente_nome: '', cliente_whatsapp: '', plano_id: clubeAtual.planos.find((p) => p.ativo)?.id, dia_vencimento: Math.min(28, new Date().getDate()), status: 'ativo', obs: '' };
+    modal({
+      titulo: id ? 'Editar assinante' : 'Novo assinante',
+      corpo: `
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="label">Cliente<input name="nome" class="input" required minlength="2" maxlength="80" value="${esc(x.cliente_nome)}"></label>
+          <label class="label">WhatsApp<input name="fone" class="input" inputmode="tel" required data-mascara="fone" value="${esc(x.cliente_whatsapp ? mascaraFone(x.cliente_whatsapp.replace(/^55/, '')) : '')}"><small>Use o mesmo número com que ele agenda: é assim que o sistema reconhece o assinante.</small></label>
+          <label class="label">Plano<select name="plano" class="input">${clubeAtual.planos.map((p) => `<option value="${p.id}" ${p.id === x.plano_id ? 'selected' : ''}>${esc(p.nome)} · ${reais(p.preco)}</option>`).join('')}</select></label>
+          <label class="label">Vence todo dia<input name="dia" type="number" min="1" max="28" class="input" required value="${x.dia_vencimento}"></label>
+          ${id ? `<label class="label">Situação<select name="status" class="input">${[['ativo', 'Ativo'], ['pausado', 'Pausado'], ['cancelado', 'Cancelado (sai da lista)']].map(([k, t]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+            : '<label class="flex items-center gap-3 self-end pb-3 text-sm font-medium"><input type="checkbox" name="pagou" class="w-5 h-5 accent-[rgb(var(--c-brand))]" checked>Já pagou este mês</label>'}
+        </div>
+        <label class="label">Observação (opcional)<input name="obs" class="input" maxlength="200" value="${esc(x.obs || '')}"></label>`,
+      async aoSalvar(f) {
+        let fone = soDigitos(f.fone.value);
+        if (fone.length < 10) throw new Error('Informe o WhatsApp com DDD.');
+        if (fone.length <= 11) fone = '55' + fone;   /* mesmo padrão dos agendamentos */
+        const v = { cliente_nome: f.nome.value.trim(), cliente_whatsapp: fone, plano_id: f.plano.value, dia_vencimento: Math.max(1, Math.min(28, Number(f.dia.value) || 10)), obs: f.obs.value.trim() };
+        if (id) v.status = f.status.value;
+        const r = id ? await sb.from('clube_assinantes').update(v).eq('id', id).select().single() : await sb.from('clube_assinantes').insert({ ...v, negocio_id: S.neg.id }).select().single();
+        if (r.error) throw (r.error.code === '23505' ? new Error('Esse cliente já é assinante (veja na lista).') : r.error);
+        if (!id && f.pagou.checked) {
+          const p = clubeAtual.planos.find((pl) => pl.id === v.plano_id);
+          await sb.from('clube_pagamentos').insert({ negocio_id: S.neg.id, assinante_id: r.data.id, referencia: clubeAtual.resumo.ref, valor: Number(p?.preco || 0), forma: 'pix' });
+        }
+        toast('Assinante salvo.'); abaClube();
+      }
+    });
+  }
+
+  function registrarPagamento(id) {
+    const x = clubeAtual.resumo.assinantes.find((a) => a.id === id); if (!x) return;
+    const mes = MESES[Number(String(clubeAtual.resumo.ref).slice(5, 7)) - 1];
+    modal({
+      titulo: `Mensalidade de ${mes}`, ok: 'Confirmar pagamento',
+      corpo: `
+        <p class="text-sm text-muted">${esc(x.cliente_nome)} · ${esc(x.plano)}</p>
+        <label class="label">Valor recebido (R$)<input name="valor" type="number" min="0" step="0.01" class="input" value="${Number(x.preco).toFixed(2)}"></label>
+        <fieldset class="grid gap-2"><legend class="text-sm font-medium mb-1">Forma de pagamento</legend><div class="grid grid-cols-2 gap-2">${['pix', 'dinheiro', 'credito', 'debito', 'outro'].map((f, i) => `
+          <label class="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand/5"><input type="radio" name="forma" value="${f}" ${i ? '' : 'checked'}>${FORMAS[f]}</label>`).join('')}</div></fieldset>`,
+      async aoSalvar(f) {
+        const { error } = await sb.from('clube_pagamentos').upsert({ negocio_id: S.neg.id, assinante_id: id, referencia: clubeAtual.resumo.ref, valor: Number(f.valor.value) || 0, forma: f.forma.value }, { onConflict: 'assinante_id,referencia' });
+        if (error) throw error;
+        toast('Pagamento registrado.'); abaClube();
+      }
+    });
+  }
+
+  async function desfazerPagamento(id) {
+    if (!confirm('Desfazer o pagamento deste mês?')) return;
+    const { error } = await sb.from('clube_pagamentos').delete().eq('assinante_id', id).eq('referencia', clubeAtual.resumo.ref);
+    if (error) return toast(msgErro(error), 'erro');
+    toast('Pagamento desfeito.'); abaClube();
+  }
+
+  /* =================================================================
      6. AGENDA
      ================================================================= */
   const STATUS = {
@@ -747,7 +962,7 @@
     faltou: ['Faltou', 'bg-warn/15 text-warn'],
     cancelado: ['Cancelado', 'bg-bad/10 text-bad']
   };
-  const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', credito: 'Cartão de crédito', debito: 'Cartão de débito', outro: 'Outro', nao_informado: 'Não informado' };
+  const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', credito: 'Cartão de crédito', debito: 'Cartão de débito', outro: 'Outro', plano: 'Plano mensal (clube)', fidelidade: 'Prêmio fidelidade', nao_informado: 'Não informado' };
   let timerAgenda, agendaAtual = [];
   async function abaAgenda() {
     clearInterval(timerAgenda);
@@ -992,26 +1207,49 @@
   document.addEventListener('pointercancel', () => { if (arrasto) { arrasto = null; abaAgenda(); } });
 
   /* Concluir: valor realmente cobrado (com desconto ou acréscimo) e forma de pagamento */
-  function concluir(id) {
+  async function concluir(id) {
     const a = agendaAtual.find((x) => x.id === id);
+    if (!a) return;
+    /* situação do cliente: selos da fidelidade e plano do clube (precisa da atualização v9) */
+    let info = null;
+    const r = await sb.rpc('info_cliente', { p_negocio: S.neg.id, p_whatsapp: a.cliente_whatsapp });
+    if (!r.error) info = r.data;
+    const fid = info?.fid || null, cl = info?.clube || null;
+    const benef = (id) => (cl?.beneficios || []).find((b) => b.servico_id === id);
+    const cobre = !!cl && (a.servicos || []).every((x) => benef(x.id));
+    const planoOk = cobre && (a.forma_pagamento === 'plano' || (a.servicos || []).every((x) => { const b = benef(x.id); return b.qtd == null || b.usados < b.qtd; }));
+    const premioOk = !!fid && (fid.disponiveis >= 1 || a.forma_pagamento === 'fidelidade');
+    const formas = ['pix', 'dinheiro', 'credito', 'debito', 'outro', ...(cl ? ['plano'] : []), ...(fid ? ['fidelidade'] : [])];
+    const ok = { plano: planoOk, fidelidade: premioOk };
+    const padrao = a.forma_pagamento || (planoOk && cobre ? 'plano' : 'pix');
+    const avisos = [
+      cl ? `<div class="rounded-xl bg-brand/10 p-3 text-sm"><b>Assinante: ${esc(cl.plano)}</b><br>Este mês: ${textoBeneficios(cl.beneficios, true)}${cl.pago ? '' : '<br><span class="text-warn font-semibold">Mensalidade deste mês ainda não paga.</span>'}${cobre ? '' : '<br><span class="text-warn font-semibold">Algum serviço deste atendimento não está no plano: cobre normalmente.</span>'}</div>` : '',
+      fid ? `<div class="rounded-xl ${fid.disponiveis >= 1 ? 'bg-ok/15' : 'bg-sunken'} p-3 text-sm"><b>Cartão fidelidade:</b> ${Math.min(fid.selos, fid.meta)} de ${fid.meta} visitas${fid.disponiveis >= 1 ? ` · <b class="text-ok">prêmio disponível: ${esc(fid.premio || 'cortesia')}</b>` : ''}</div>` : ''
+    ].join('');
     modal({
       titulo: 'Concluir atendimento',
       ok: 'Concluir',
       corpo: `
-        <p class="text-sm text-muted">${esc(a.cliente_nome)} · ${esc((a.servicos || []).map((s) => s.nome).join(' + '))}</p>
+        <p class="text-sm text-muted">${esc(a.cliente_nome)} · ${esc((a.servicos || []).map((x) => x.nome).join(' + '))}</p>
+        ${avisos}
         <label class="label">Valor cobrado (R$)<input name="valor" type="number" min="0" step="0.01" class="input" value="${Number(a.valor_cobrado ?? a.valor_total).toFixed(2)}"><small>Valor de tabela: ${reais(a.valor_total)}. Mude se deu desconto ou cobrou algo a mais. A comissão acompanha o valor.</small></label>
         <fieldset class="grid gap-2"><legend class="text-sm font-medium mb-1">Forma de pagamento</legend>
-          <div class="grid grid-cols-2 gap-2">${['pix', 'dinheiro', 'credito', 'debito', 'outro'].map((f, i) => `
-            <label class="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand/5"><input type="radio" name="forma" value="${f}" ${(a.forma_pagamento || 'pix') === f ? 'checked' : ''}>${FORMAS[f]}</label>`).join('')}</div>
+          <div class="grid grid-cols-2 gap-2">${formas.map((f) => `
+            <label class="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand/5 ${f in ok && !ok[f] ? 'opacity-50 cursor-not-allowed' : ''}"><input type="radio" name="forma" value="${f}" ${padrao === f ? 'checked' : ''} ${f in ok && !ok[f] ? 'disabled' : ''}>${FORMAS[f]}</label>`).join('')}</div>
         </fieldset>`,
       async aoSalvar(f) {
-        const v = Number(f.valor.value);
-        if (f.valor.value === '' || v < 0) throw new Error('Informe o valor cobrado.');
-        const { error } = await sb.rpc('mudar_status', { p_id: id, p_status: 'concluido', p_valor: v, p_forma: f.forma.value });
+        const forma = f.forma.value, cortesia = forma === 'plano' || forma === 'fidelidade';
+        const v = cortesia ? 0 : Number(f.valor.value);
+        if (!cortesia && (f.valor.value === '' || v < 0)) throw new Error('Informe o valor cobrado.');
+        const { error } = await sb.rpc('mudar_status', { p_id: id, p_status: 'concluido', p_valor: v, p_forma: forma });
         if (error) throw error;
-        toast('Atendimento concluído.'); abrirAba(S.aba);
+        toast(forma === 'fidelidade' ? 'Prêmio fidelidade usado.' : forma === 'plano' ? 'Atendimento lançado no plano.' : 'Atendimento concluído.'); abrirAba(S.aba);
       }
     });
+    const f = $('#modal-form'), valor = f.valor, original = valor.value;
+    const ajustar = () => { const c = ['plano', 'fidelidade'].includes(f.forma.value); valor.readOnly = c; valor.value = c ? '0.00' : (Number(valor.value) === 0 ? original : valor.value); };
+    f.querySelectorAll('input[name="forma"]').forEach((x) => { x.onchange = ajustar; });
+    ajustar();
   }
 
   function novoAgendamento(pre = {}) {
@@ -1714,6 +1952,11 @@
       case 'hoje': S.dia = isoDate(new Date()); abaAgenda(); break;
       case 'atualizar': abaAgenda(); break;
       case 'filtro-prof': S.filtroProf = d.id; abaAgenda(); break;
+      case 'clube-plano': editarPlano(d.id); break;
+      case 'clube-plano-apagar': apagarPlano(d.id); break;
+      case 'clube-assinante': editarAssinante(d.id); break;
+      case 'clube-pagar': registrarPagamento(d.id); break;
+      case 'clube-despagar': desfazerPagamento(d.id); break;
       case 'visao': S.visao = d.v === 'lista' ? 'lista' : 'grade'; U.lsSet('visaoAgenda', S.visao); abaAgenda(); break;
       case 'grade-prof': S.gradeProf = d.id; abaAgenda(); break;
       case 'ver-ag': if (!arrastou) verAgendamento(d.id); break;

@@ -43,6 +43,11 @@
       profissionais: p.profissionais.map((x, i) => ({ id: `p${i}`, ...x })),
       servicos: p.servicos.map((x, i) => ({ id: `s${i}`, ...x })),
       portfolio: p.portfolio.map(([titulo, categoria, emoji]) => ({ titulo, categoria, emoji, img: '' })),
+      fid: { meta: 10, premio: `1 ${p.servicos[0].nome.toLowerCase()} grátis` },
+      planos: [
+        { nome: `${p.servicos[0].nome} ilimitado`, preco: Math.round(p.servicos[0].preco * 2.2), descricao: 'Plano de exemplo: venha quantas vezes quiser no mês.', beneficios: [{ servico_id: 's0', qtd: null }] },
+        { nome: `${p.servicos[0].nome} + ${p.servicos[1].nome}`, preco: Math.round((p.servicos[0].preco + p.servicos[1].preco) * 2.6), descricao: 'Plano de exemplo: 4 de cada por mês.', beneficios: [{ servico_id: 's0', qtd: 4 }, { servico_id: 's1', qtd: 4 }] }
+      ],
       depoimentos: [
         { texto: 'Exemplo de depoimento: agendei pelo celular à noite e no outro dia já estava sendo atendida.', autor: 'Cliente (exemplo)', detalhe: p.servicos[0].nome },
         { texto: 'Exemplo de depoimento: muito prático escolher o horário sem precisar ligar nem esperar resposta.', autor: 'Cliente (exemplo)', detalhe: p.servicos[1].nome },
@@ -67,6 +72,11 @@
       sb.from('portfolio').select('titulo,categoria,img_url').eq('negocio_id', n.id).order('ordem'),
       sb.from('depoimentos').select('texto,autor,detalhe').eq('negocio_id', n.id).order('ordem')
     ]);
+    /* fidelidade e clube (versão 9): se o banco ainda não foi atualizado, a página segue sem eles */
+    const [fd, cp] = await Promise.all([
+      sb.from('negocios').select('fid_ativo,fid_meta,fid_premio').eq('id', n.id).maybeSingle(),
+      sb.from('clube_planos').select('nome,descricao,preco,beneficios').eq('negocio_id', n.id).eq('ativo', true).order('ordem')
+    ]);
     const erro = [pr, sv, hr, pf, dp].find((r) => r.error);
     if (erro) throw erro.error;
     const p = nichoPorId(n.nicho);
@@ -78,7 +88,9 @@
       tema: p.tema, cor: n.cor_principal, fuso: n.fuso, intervalo: n.intervalo_min, antecedencia: n.antecedencia_min, diasAFrente: n.dias_a_frente,
       horarios: hs, profissionais: pr.data, servicos: sv.data.map((s) => ({ ...s, preco: Number(s.preco) })),
       portfolio: pf.data.map((x) => ({ titulo: x.titulo, categoria: x.categoria, img: urlSegura(x.img_url), emoji: p.emoji })).filter((x) => x.img),
-      depoimentos: dp.data
+      depoimentos: dp.data,
+      fid: !fd.error && fd.data?.fid_ativo ? { meta: fd.data.fid_meta, premio: fd.data.fid_premio } : null,
+      planos: cp.error ? [] : (cp.data || []).map((x) => ({ ...x, preco: Number(x.preco) }))
     };
     fonte = fonteBanco();
     return true;
@@ -196,6 +208,29 @@
         <summary class="flex cursor-pointer items-center justify-between gap-4 py-4 font-semibold">${esc(tpl(f.p))}<i data-lucide="plus" class="faq-icon h-5 w-5 shrink-0 text-brand transition"></i></summary>
         <p class="-mt-1 pb-5 text-sm text-muted">${esc(tpl(f.r))}</p>
       </details>`).join(''));
+
+    /* Clube (planos mensais) e cartão fidelidade */
+    {
+      const planos = (N.planos || []).map((pl) => ({ ...pl, itens: (pl.beneficios || []).map((b) => ({ ...b, nome: N.servicos.find((x) => x.id === b.servico_id)?.nome })).filter((b) => b.nome) })).filter((pl) => pl.itens.length);
+      mostrarSe('clube', N.fid || planos.length);
+      slot('clube-sub', esc(N.fid && planos.length ? 'Cartão fidelidade para todo mundo e planos mensais para quem vem sempre.' : N.fid ? 'Quanto mais você vem, mais você ganha.' : 'Pague um valor fixo por mês e venha sem se preocupar.'));
+      const meta = N.fid ? Math.max(2, Math.min(20, Number(N.fid.meta) || 10)) : 0;
+      slot('clube', (N.fid ? `
+        <article class="card flex flex-col p-6">
+          <p class="text-sm font-bold text-brand">Cartão fidelidade</p>
+          <h3 class="mt-1 text-2xl font-bold">A cada ${meta} visitas, ganhe ${esc(N.fid.premio || 'uma cortesia')}</h3>
+          <div class="mt-5 grid grid-cols-5 gap-2" aria-hidden="true">${Array.from({ length: meta }, (_, i) => `<span class="grid aspect-square place-items-center rounded-full border-2 ${i === meta - 1 ? 'border-brand bg-brand text-brand-contrast' : i < 3 ? 'border-brand bg-brand/15 text-brand' : 'border-line'}"><i data-lucide="${i === meta - 1 ? 'sparkles' : 'check'}" class="h-4 w-4 ${i < 3 || i === meta - 1 ? '' : 'opacity-0'}"></i></span>`).join('')}</div>
+          <p class="mt-4 text-sm text-muted">A contagem é automática pelo seu WhatsApp, a cada atendimento concluído. Não precisa de cartão de papel.</p>
+        </article>` : '') + planos.map((pl) => `
+        <article class="card flex flex-col p-6">
+          <p class="text-sm font-bold text-brand">Plano mensal${N.demo ? ' · exemplo' : ''}</p>
+          <h3 class="mt-1 text-2xl font-bold">${esc(pl.nome)}</h3>
+          <p class="mt-2"><span class="text-3xl font-bold">${brl(pl.preco)}</span><span class="text-muted">/mês</span></p>
+          <ul class="mt-4 grid flex-1 gap-2 text-sm">${pl.itens.map((b) => `<li class="flex items-center gap-2"><i data-lucide="check" class="h-4 w-4 shrink-0 text-brand"></i><span><b>${esc(b.nome)}</b>: ${b.qtd == null ? 'ilimitado' : `${b.qtd} por mês`}</span></li>`).join('')}</ul>
+          ${pl.descricao ? `<p class="mt-3 text-sm text-muted">${esc(pl.descricao)}</p>` : ''}
+          <a href="${waLink(N.whatsapp, `Olá, ${N.nome}! Quero assinar o plano ${pl.nome} (${brl(pl.preco)}/mês).`)}" target="_blank" rel="noopener" class="btn btn-primary mt-5"><i data-lucide="message-circle" class="h-4 w-4"></i>Quero assinar</a>
+        </article>`).join(''));
+    }
 
     mostrarSe('depoimentos', N.depoimentos.length);
     slot('depoimentos', N.depoimentos.map((d) => `
